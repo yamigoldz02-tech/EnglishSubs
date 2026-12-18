@@ -66,4 +66,4 @@
  * @property {number} timestamp - Cloud backup creation timestamp.
  */
 
-export default {};
+

@@ -8,6 +8,17 @@
  * ============================================================================
  */
 
+(function () {
+function escapeHTML(str) {
+  if (typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /* ── Word Card Popup (shown when clicking highlighted words) ── */
 let _wordCardDismissHandler = null;
 
@@ -41,6 +52,10 @@ window.showWordCard = function(event, word) {
   const category = entry.category || 'Из песен';
   const typeIcon = (entry.type === 'phrase') ? '🎬' : '📖';
 
+  const irregFormsHTML = (entry.isIrregular && entry.v2 && entry.v3)
+    ? `<div class="wcp-irreg-forms" style="font-size: 0.78rem; font-weight: 700; color: #22c55e;">${escapeHTML(entry.v1 || entry.word)} → ${escapeHTML(entry.v2)} → ${escapeHTML(entry.v3)}</div>`
+    : '';
+
   // ── Create card element ──
   const card = document.createElement('div');
   card.id = 'wordCardPopup';
@@ -53,6 +68,7 @@ window.showWordCard = function(event, word) {
       </div>
       <button class="wcp-close-btn" onclick="dismissWordCard()">✕</button>
     </div>
+    ${irregFormsHTML}
     <div class="wcp-translation">${escapeHTML(translation)}</div>
     <div class="wcp-meta">
       <span class="wcp-level-badge" style="background:${levelColor}22;color:${levelColor};border-color:${levelColor}44;">
@@ -62,20 +78,32 @@ window.showWordCard = function(event, word) {
       <span class="wcp-category-badge">🏷 ${escapeHTML(category)}</span>
     </div>
     <div class="wcp-actions">
-      <button class="wcp-btn wcp-speak-btn" onclick="window._wcpSpeak('${escapeHTML(entry.word).replace(/'/g,"\\'")}')">
+      <button type="button" class="wcp-btn wcp-speak-btn" data-wcp-action="speak" data-wcp-word="${escapeHTML(entry.word)}">
         🔊 Произнести
       </button>
-      <button class="wcp-btn wcp-practice-btn" onclick="window._wcpPractice('${escapeHTML(entry.word).replace(/'/g,"\\'")}')">
+      <button type="button" class="wcp-btn wcp-practice-btn" data-wcp-action="practice" data-wcp-word="${escapeHTML(entry.word)}">
         💬 Практика
       </button>
-      <button class="wcp-btn wcp-reset-btn" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.15); color: #f59e0b;" onclick="window._wcpReset('${escapeHTML(entry.word).replace(/'/g,"\\'")}')" title="Обнулить прогресс">
+      <button type="button" class="wcp-btn wcp-reset-btn" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.15); color: #f59e0b;" data-wcp-action="reset" data-wcp-word="${escapeHTML(entry.word)}" title="Обнулить прогресс">
         🔄 Сброс
       </button>
-      <button class="wcp-btn wcp-delete-btn" onclick="window._wcpDelete('${escapeHTML(entry.word).replace(/'/g,"\\'")}')">
-        🗑 Delete
+      <button type="button" class="wcp-btn wcp-delete-btn" data-wcp-action="delete" data-wcp-word="${escapeHTML(entry.word)}">
+        🗑 Удалить
       </button>
     </div>
   `;
+
+  card.addEventListener('click', (e) => {
+    const btn = e.target instanceof Element ? e.target.closest('[data-wcp-action]') : null;
+    if (!btn) return;
+    e.stopPropagation();
+    const action = btn.getAttribute('data-wcp-action');
+    const w = btn.getAttribute('data-wcp-word') || '';
+    if (action === 'speak') window._wcpSpeak(w);
+    else if (action === 'practice') window._wcpPractice(w);
+    else if (action === 'reset') window._wcpReset(w);
+    else if (action === 'delete') window._wcpDelete(w);
+  });
 
   document.body.appendChild(card);
 
@@ -138,6 +166,11 @@ window.dismissWordCard = function() {
 
 // Action helpers called from card HTML
 window._wcpSpeak = function(word) {
+  const entry = (window.personalDictionary || []).find(w => w.word && w.word.toLowerCase() === String(word || '').toLowerCase());
+  if (entry && entry.isIrregular && entry.v2 && entry.v3 && typeof window.speakIrregularForms === 'function') {
+    window.speakIrregularForms(entry.v1 || entry.word, entry.v2, entry.v3, true);
+    return;
+  }
   if (typeof speakText === 'function') speakText(word);
 };
 
@@ -151,14 +184,16 @@ window._wcpPractice = function(word) {
 window._wcpDelete = async function(word) {
   const confirmed = window.showCustomConfirm
     ? await window.showCustomConfirm('Удаление слова', `Удалить «${word}» из словаря?`, { isDestructive: true })
-    : confirm(`Delete «${word}» из словаря?`);
+    : confirm(`Удалить «${word}» из словаря?`);
   if (!confirmed) return;
   
-  personalDictionary = personalDictionary.filter(w => w.word.toLowerCase() !== word.toLowerCase());
+  const nextDict = (window.personalDictionary || []).filter(w => w.word.toLowerCase() !== word.toLowerCase());
+  window.personalDictionary = nextDict;
+  if (window.AppStore) window.AppStore.personalDictionary = nextDict;
   saveDictionaryToStorage();
   if (typeof renderDictWordsList === 'function') renderDictWordsList();
-  if (typeof currentSongKey !== 'undefined' && currentSongKey && typeof renderSong === 'function') {
-    renderSong(currentSongKey);
+  if (typeof window.currentSongKey !== 'undefined' && window.currentSongKey && typeof renderSong === 'function') {
+    renderSong(window.currentSongKey);
   }
   dismissWordCard();
 };
@@ -168,7 +203,7 @@ window._wcpReset = async function(word) {
     ? await window.showCustomConfirm('Сброс прогресса', `Обнулить прогресс заучивания для «${word}»?`, { isDestructive: true })
     : confirm(`Обнулить прогресс заучивания для «${word}»?`);
   if (!confirmed) return;
-  const entry = personalDictionary.find(w => w.word.toLowerCase() === word.toLowerCase());
+  const entry = (window.personalDictionary || []).find(w => w.word.toLowerCase() === word.toLowerCase());
   if (entry) {
     entry.level = 0;
     entry.interval = 0;
@@ -176,7 +211,8 @@ window._wcpReset = async function(word) {
     saveDictionaryToStorage();
     if (typeof renderDictWordsList === 'function') renderDictWordsList();
     if (typeof resetFlashcard === 'function') resetFlashcard();
-    alert(`Прогресс для «${word}» успешно сброшен на ноль.`);
+    if (window.showToast) window.showToast(`Прогресс для «${word}» успешно сброшен на ноль.`, 'info');
   }
   dismissWordCard();
 };
+})();

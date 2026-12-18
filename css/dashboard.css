@@ -712,7 +712,7 @@ body.warm-theme .dash-panel-title svg {
   color: #3E2723;
 }
 
-body.warm-theme .dash-song-list {
+body.warm-theme .dash-songs-list {
   display: flex;
   flex-direction: column;
   gap: 0;

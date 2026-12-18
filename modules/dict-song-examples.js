@@ -9,6 +9,17 @@
  * ============================================================================
  */
 
+(function () {
+function escapeHTML(str) {
+  if (typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 /**
  * Search all loaded songs for up to 3 lyric lines matching a word.
  * Prioritizes the currently playing song, then diversifies across different songs.
@@ -57,6 +68,7 @@ function findSongExamples(word) {
     return matches;
   };
 
+  const currentSongKey = (typeof window !== 'undefined' && window.currentSongKey) || '';
   const allSongKeys = Object.keys(songsData);
   const orderedKeys = [
     ...(currentSongKey && songsData[currentSongKey] ? [currentSongKey] : []),
@@ -148,3 +160,9 @@ function formatSongExamplesHTML(word, examples) {
   html += `</div>`;
   return html;
 }
+
+if (typeof window !== 'undefined') {
+  window.findSongExamples = findSongExamples;
+  window.formatSongExamplesHTML = formatSongExamplesHTML;
+}
+})();

@@ -335,6 +335,7 @@ body.light-theme #dictExpandWidthBtn,
 body.light-theme #dictExpandHeightBtn,
 body.light-theme #trainingExpandWidthBtn,
 body.light-theme #addCustomCategoryBtn,
+body.light-theme #addCustomCustomCategoryBtn,
 body.light-theme #manageFoldersBtn,
 body.light-theme #toggleTrainingHeatmapBtn {
   background: #F9F9F8 !important;
@@ -346,11 +347,20 @@ body.light-theme #dictExpandWidthBtn:hover,
 body.light-theme #dictExpandHeightBtn:hover,
 body.light-theme #trainingExpandWidthBtn:hover,
 body.light-theme #addCustomCategoryBtn:hover,
+body.light-theme #addCustomCustomCategoryBtn:hover,
 body.light-theme #manageFoldersBtn:hover,
 body.light-theme #toggleTrainingHeatmapBtn:hover {
   background: #FFFFFF !important;
   border-color: rgba(0, 0, 0, 0.22) !important;
   color: #000000 !important;
+}
+
+body.light-theme #dictExpandWidthBtn.dict-expand-btn-active,
+body.light-theme #dictExpandHeightBtn.dict-expand-btn-active,
+body.light-theme #trainingExpandWidthBtn.dict-expand-btn-active {
+  background: #000000 !important;
+  border-color: #000000 !important;
+  color: #FFFFFF !important;
 }
 
 /* Modal Inner Section Containers (Settings, Add/Edit Word, etc.) */
@@ -1066,6 +1076,7 @@ body.warm-theme #dictExpandWidthBtn,
 body.warm-theme #dictExpandHeightBtn,
 body.warm-theme #trainingExpandWidthBtn,
 body.warm-theme #addCustomCategoryBtn,
+body.warm-theme #addCustomCustomCategoryBtn,
 body.warm-theme #manageFoldersBtn,
 body.warm-theme #toggleTrainingHeatmapBtn {
   background: #F4EEDB var(--texture-cotton-paper) !important;
@@ -1077,11 +1088,20 @@ body.warm-theme #dictExpandWidthBtn:hover,
 body.warm-theme #dictExpandHeightBtn:hover,
 body.warm-theme #trainingExpandWidthBtn:hover,
 body.warm-theme #addCustomCategoryBtn:hover,
+body.warm-theme #addCustomCustomCategoryBtn:hover,
 body.warm-theme #manageFoldersBtn:hover,
 body.warm-theme #toggleTrainingHeatmapBtn:hover {
   background: #FFFDF9 var(--texture-cotton-paper) !important;
   border-color: #F4A261 !important;
   color: #3E2723 !important;
+}
+
+body.warm-theme #dictExpandWidthBtn.dict-expand-btn-active,
+body.warm-theme #dictExpandHeightBtn.dict-expand-btn-active,
+body.warm-theme #trainingExpandWidthBtn.dict-expand-btn-active {
+  background: #3E2723 !important;
+  border-color: #3E2723 !important;
+  color: #FFFDF9 !important;
 }
 
 /* Modal Inner Section Containers */

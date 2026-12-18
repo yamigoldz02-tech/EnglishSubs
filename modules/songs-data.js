@@ -1,5 +1,6 @@
 // @AI-SECTION: SONGS_DATA
-export const songsData = {
+(function () {
+const songsData = {
   scorpions: {
     title: "Wind of Change",
     artist: "Scorpions",
@@ -105,7 +106,7 @@ export const songsData = {
         text: "I follow the Moskva\nDown to Gorky Park\nListening to the wind of change",
         translation: "Я иду вдоль Москвы-реки\nВниз, к Парку Горького\nВслушиваясь в ветер перемен",
         grammar: [
-          { highlight: "Listening to", text: "— Review куплета для усиления атмосферы единения." }
+          { highlight: "Listening to", text: "— Повтор куплета для усиления атмосферы единения." }
         ],
         words: [
           { word: "follow", phonetic: "/ˈfɒl.əʊ/", translation: "следовать", definition: "Идти вслед за кем-то." },
@@ -117,7 +118,7 @@ export const songsData = {
         text: "Take me to the magic of the moment\nOn a glory night\nWhere the children of tomorrow dream away\nIn the wind of change",
         translation: "Перенеси меня в волшебство этого момента\nВ эту славную ночь\nГде дети завтрашнего дня мечтают и улетают в мыслях\nПопутно ветру перемен",
         grammar: [
-          { highlight: "Take me to", text: "— Review припева, призывающее к объединению человечества." }
+          { highlight: "Take me to", text: "— Повтор припева, призывающее к объединению человечества." }
         ],
         words: [
           { word: "magic", phonetic: "/ˈmædʒ.ɪk/", translation: "волшебство", definition: "Сверхъестественная или завораживающая таинственная сила." },
@@ -146,7 +147,7 @@ export const songsData = {
         text: "Take me to the magic of the moment\nOn a glory night\nWhere the children of tomorrow dream away\nIn the wind of change",
         translation: "Перенеси меня в волшебство этого момента\nВ эту славную ночь\nГде дети завтрашнего дня мечтают и улетают в мыслях\nПопутно ветру перемен",
         grammar: [
-          { highlight: "Take me to", text: "— Review припева перед финальным угасанием звука." }
+          { highlight: "Take me to", text: "— Повтор припева перед финальным угасанием звука." }
         ],
         words: [
           { word: "moment", phonetic: "/ˈməʊ.mənt/", translation: "мгновение, момент", definition: "Очень короткий, краткий промежуток времени." },
@@ -294,22 +295,22 @@ export const songsData = {
         words: [
           { word: "destruction", phonetic: "/dɪˈstrʌk.ʃən/", translation: "разрушение", definition: "Процесс разрушения, порчи или уничтожения чего-либо." },
           { word: "rough", phonetic: "/rʌf/", translation: "грубый, суровый", definition: "Неровный, шероховатый или тяжелый, тернистый (о пути)." },
-          { word: "breeds", phonetic: "/briːdz/", translation: "порождает", definition: "Yesвать начало, плодить, вызывать появление чего-либо." },
+          { word: "breeds", phonetic: "/briːdz/", translation: "порождает", definition: "Давать начало, плодить, вызывать появление чего-либо." },
           { word: "earthquakes", phonetic: "/ˈɜːθ.kweɪks/", translation: "землетрясения", definition: "Подземные толчки, колебания и смещения земной коры." }
         ]
       },
       {
         id: "rh-10",
-        text: "Show business shows other plans\nAnd sister's going to go to go\nAnd buy her a star on the boulevard\nIt's Californication",
-        translation: "Шоу-бизнес показывает другие планы\nИ сестренка собирается поехать\nИ купить себе звезду на бульваре\nЭто Калифорникейшн",
+        text: "Marry me, girl, be my fairy to the world\nBe my very own constellation\nA teenage bride with a baby inside\nGetting high on information\nAnd buy me a star on the boulevard\nIt's Californication",
+        translation: "Выходи за меня, девочка, будь моей феей для всего мира\nСтань моим личным созвездием\nЮная невеста с ребёнком внутри,\nЛовящая кайф от потока информации\nИ купи мне звезду на бульваре\nЭто Калифорникейшн",
         grammar: [
-          { highlight: "is going to go", text: "— Конструкция 'be going to' выражает твердое намерение." },
-          { highlight: "buy her a star", text: "— Двойное дополнение." }
+          { highlight: "Be my very own", text: "— Повелительное наклонение от глагола 'be'." },
+          { highlight: "buy me a star", text: "— Двойное дополнение (купить кому — что)." }
         ],
         words: [
           { word: "boulevard", phonetic: "/ˈbuː.lə.vɑːd/", translation: "бульвар", definition: "Широкая городская улица с аллеями по бокам." },
           { word: "star", phonetic: "/stɑːr/", translation: "звезда", definition: "Светящееся небесное тело или знак знаменитости." },
-          { word: "plans", phonetic: "/plænz/", translation: "планы", definition: "Замыслы, намерения или намеченный порядок действий." }
+          { word: "constellation", phonetic: "/ˌkɒn.stəˈleɪ.ʃən/", translation: "созвездие", definition: "Группа звёзд, образующая определённый узор на небе." }
         ]
       },
       {
@@ -329,3 +330,4 @@ export const songsData = {
 
 // Backward compatibility
 window.songsData = songsData;
+})();

@@ -598,7 +598,6 @@ body.light-theme .active-video-details {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     overflow-y: auto !important;
-    flex-shrink: 0 !important;
     position: relative !important;
     top: auto !important;
     z-index: 10 !important;

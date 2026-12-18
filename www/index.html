@@ -31,16 +31,15 @@
   <link rel="stylesheet" href="css/autocomplete.css">
   <link rel="stylesheet" href="css/gamification.css">
   <link rel="stylesheet" href="css/video-player.css">
-  <link rel="stylesheet" href="css/video-course.css?v=3.7.1">
-  <link rel="stylesheet" href="css/code-editor.css?v=3.7.1">
+  <link rel="stylesheet" href="css/video-course.css?v=3.9.0">
+  <link rel="stylesheet" href="css/code-editor.css?v=3.9.0">
   <link rel="stylesheet" href="css/spotify-widget.css">
   <link rel="stylesheet" href="css/lyrics-board.css">
-  <link rel="stylesheet" href="css/animations.css?v=3.7.1">
-  <link rel="stylesheet" href="css/app-core.css?v=3.7.9">
-  <link rel="stylesheet" href="css/theme-overrides.css?v=3.7.1">
-  <link rel="stylesheet" href="css/sparks.css">
-  <link rel="stylesheet" href="css/irregular-verbs.css?v=3.7.8">
-  <link rel="stylesheet" href="css/mobile-compact.css?v=3.8.0">
+  <link rel="stylesheet" href="css/animations.css?v=3.9.0">
+  <link rel="stylesheet" href="css/app-core.css?v=3.9.0">
+  <link rel="stylesheet" href="css/theme-overrides.css?v=3.9.0">
+  <link rel="stylesheet" href="css/irregular-verbs.css?v=3.9.0">
+  <link rel="stylesheet" href="css/mobile-compact.css?v=3.9.0">
   <script defer src="app-back-button.js"></script>
   <script type="module" src="sync-manager.js"></script>
 </head>
@@ -76,9 +75,9 @@
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="text" id="songSearchInput" placeholder="Search song or artist..." autocomplete="off" aria-label="Search song or artist">
-            <button id="clearSearchBtn" class="clear-btn" title="Clear search" style="display: none;">✕</button>
-            <button id="closeMobileSearchBtn" class="mobile-search-close-btn" aria-label="Закрыть поиск" title="Закрыть поиск" onclick="window.closeMobileSearch(event)">✕</button>
+            <input type="text" id="songSearchInput" placeholder="Поиск песни или исполнителя..." autocomplete="off" aria-label="Поиск песни или исполнителя">
+            <button id="clearSearchBtn" class="clear-btn" title="Очистить поиск" aria-label="Очистить поиск" style="display: none;">✕</button>
+            <button id="closeMobileSearchBtn" class="mobile-search-close-btn" aria-label="Закрыть поиск" title="Закрыть поиск">✕</button>
           </div>
           <div class="autocomplete-dropdown" id="songSearchDropdown" style="display: none;"></div>
         </div>
@@ -86,14 +85,14 @@
 
       <div class="nav-controls">
         <!-- Mobile Search Toggle (visible only on mobile, replaces full search bar) -->
-        <button class="header-search-toggle-btn" id="headerSearchToggleBtn" aria-label="Поиск" title="Поиск песни" onclick="window.toggleMobileSearch(event)">
+        <button class="header-search-toggle-btn" id="headerSearchToggleBtn" aria-label="Поиск" title="Поиск песни">
           <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
         </button>
         <!-- Theme Toggle Switch (Sun/Moon Switcher) -->
-        <button class="theme-toggle-btn" id="themeToggleBtn" aria-label="Toggle theme" title="Переключить тему">
+        <button class="theme-toggle-btn" id="themeToggleBtn" aria-label="Переключить тему" title="Переключить тему">
           <!-- Sun Icon -->
           <svg class="sun-icon ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"></circle>
@@ -165,9 +164,11 @@
             };
 
             window.openHeaderNav = function() {
+              var navbar = document.getElementById('appNavbar');
               var menu = document.getElementById('headerNavMenu');
               var bd = document.getElementById('headerNavBackdrop');
               var btn = document.getElementById('headerMenuBtn');
+              if (navbar) navbar.classList.add('nav-menu-open');
               if (menu) { menu.style.display = 'flex'; menu.style.flexDirection = 'column'; }
               if (bd) bd.style.display = 'block';
               if (btn) btn.classList.add('active');
@@ -175,14 +176,16 @@
               document.body.classList.add('modal-open');
             };
             window.closeHeaderNav = function() {
+              var navbar = document.getElementById('appNavbar');
               var menu = document.getElementById('headerNavMenu');
               var bd = document.getElementById('headerNavBackdrop');
               var btn = document.getElementById('headerMenuBtn');
+              if (navbar) navbar.classList.remove('nav-menu-open');
               if (menu) menu.style.display = 'none';
               if (bd) bd.style.display = 'none';
               if (btn) btn.classList.remove('active');
               var anyModalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(function(m) {
-                return m.style.display && m.style.display !== 'none';
+                return m.style.display && m.style.display !== 'none' && !m.classList.contains('video-modal-minimized');
               });
               if (!anyModalOpen) {
                 document.documentElement.classList.remove('modal-open');
@@ -240,7 +243,7 @@
                   </div>
                 </div>
               </div>
-              <a href="sparks.html" target="_blank" id="openSparksBtn" class="nav-dropdown-sparks-link" title="Открыть Gemini Sparks" onclick="window.closeHeaderNav()">
+              <a href="sparks.html" target="_blank" rel="noopener noreferrer" id="openSparksBtn" class="nav-dropdown-sparks-link" title="Открыть Gemini Sparks" onclick="window.closeHeaderNav()">
                 <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                 <span>Sparks</span>
               </a>
@@ -294,12 +297,12 @@
                 </div>
               </button>
 
-              <button id="openIrregularNavBtn" class="nav-dropdown-item" onclick="if(window.closeHeaderNav) window.closeHeaderNav(); if(window.openIrregularVerbsModal) window.openIrregularVerbsModal('catalog');">
+              <button id="openIrregularNavBtn" class="nav-dropdown-item" onclick="window.closeHeaderNav()">
                 <div class="nav-dropdown-item-left">
                   <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></svg>
                   <span>Неправильные глаголы</span>
                 </div>
-                
+                <span class="nav-dropdown-pill"><span id="navIrregularCount">0</span> гл.</span>
               </button>
             </div>
 
@@ -493,14 +496,14 @@
             <div class="artist-name" id="artistName" style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: var(--transition-fast);" onmouseover="this.style.color='var(--accent-spotify)'" onmouseout="this.style.color=''" onclick="window.showArtistSongsModal(this.textContent)">Scorpions</div>
           </div>
           <!-- Premium Favorites Toggle Button -->
-          <button class="favorite-toggle-btn" id="favoriteToggleBtn" aria-label="Add to favorites" title="Add song to favorites">
+          <button class="favorite-toggle-btn" id="favoriteToggleBtn" aria-label="Добавить в избранное" title="Добавить песню в избранное">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
             </svg>
           </button>
           
           <!-- Premium Edit Lyrics Button -->
-          <button class="edit-lyrics-btn" id="editLyricsBtn" aria-label="Edit song lyrics" title="Edit song lyrics" style="background: none; border: none; color: var(--text-sub); cursor: pointer; padding: 8px; transition: color 0.2s, transform 0.2s; display: flex; align-items: center; justify-content: center; outline: none; margin-left: 8px;">
+          <button class="edit-lyrics-btn" id="editLyricsBtn" aria-label="Редактировать текст песни" title="Редактировать текст песни" style="background: none; border: none; color: var(--text-sub); cursor: pointer; padding: 8px; transition: color 0.2s, transform 0.2s; display: flex; align-items: center; justify-content: center; outline: none; margin-left: 8px;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
               <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"></path>
@@ -510,20 +513,20 @@
 
         <!-- Phrase Builder — Word Order Trainer Card -->
         <div class="lyrics-board-card" id="phrase-builder" style="padding: 1.8rem; min-height: auto; margin-bottom: 1.5rem; gap: 1rem; display: none;">
-          <div class="card-label" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; color: var(--accent-spotify);">🏆 Phrase Builder — Word Order Trainer</div>
+          <div class="card-label" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; color: var(--accent-spotify);">🏆 Phrase Builder — Тренажер порядка слов</div>
           <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 0.2rem; width: 100%;">
             <p style="font-size: 0.95rem; color: var(--text-sub); margin: 0; font-style: italic; flex: 1;" id="phrase-builder-hint">
-              Build the sentence in the correct order...
+              Соберите предложение в правильном порядке...
             </p>
-            <button id="newPhraseBtn" title="Generate a new random sentence" style="background: rgba(255,255,255,0.06); padding: 7px 14px; border-radius: 20px; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); color: var(--text-main); font-weight: 600; transition: all 0.2s; outline: none; user-select: none;">
-              <span>🔄 New Phrase</span>
+            <button id="newPhraseBtn" title="Сгенерировать новое случайное предложение" style="background: rgba(255,255,255,0.06); padding: 7px 14px; border-radius: 20px; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); color: var(--text-main); font-weight: 600; transition: all 0.2s; outline: none; user-select: none;">
+              <span>🔄 Новая фраза</span>
             </button>
           </div>
           <div class="build-zone" id="buildZone"></div>
           <div class="pool-zone" id="poolZone"></div>
           <div style="display: flex; align-items: center; gap: 15px; margin-top: 0.2rem; width: 100%; flex-wrap: wrap;">
             <button id="checkPhraseBtn" style="background: var(--accent-spotify, #1db954); padding: 8px 22px; border-radius: 20px; font-size: 0.85rem; border: none; color: #000000; font-weight: 700; cursor: pointer; transition: all 0.2s; outline: none; user-select: none; display: flex; align-items: center; gap: 6px;">
-              <span>Submit</span>
+              <span>Ответить</span>
             </button>
             <div id="phraseFeedbackMsg" style="font-size: 0.85rem; font-weight: 600; transition: all 0.3s ease;"></div>
           </div>
@@ -531,32 +534,32 @@
 
         <!-- Audio Dictation — Shadowing Mode Card -->
         <div class="lyrics-board-card" id="audio-dictation" style="padding: 1.8rem; min-height: auto; margin-bottom: 1.5rem; gap: 1rem; display: none;">
-          <div class="card-label" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; color: var(--accent-spotify);">🎧 Audio Dictation — Listening Practice</div>
+          <div class="card-label" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; color: var(--accent-spotify);">🎧 Аудиодиктант — тренировка на слух</div>
           <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 0.2rem; width: 100%;">
             <p style="font-size: 0.95rem; color: var(--text-sub); margin: 0; font-style: italic; flex: 1;">
-              Listen to the speech and write down what you hear...
+              Прослушайте фразу и запишите то, что услышали...
             </p>
-            <button id="dictationNewBtn" title="New random sentence" style="background: rgba(255,255,255,0.06); padding: 7px 14px; border-radius: 20px; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); color: var(--text-main); font-weight: 600; transition: all 0.2s; outline: none; user-select: none;">
-              <span>🔄 New Phrase</span>
+            <button id="dictationNewBtn" title="Новое случайное предложение" style="background: rgba(255,255,255,0.06); padding: 7px 14px; border-radius: 20px; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); color: var(--text-main); font-weight: 600; transition: all 0.2s; outline: none; user-select: none;">
+              <span>🔄 Новая фраза</span>
             </button>
           </div>
           
           <div style="display: flex; gap: 12px; width: 100%; align-items: center; justify-content: center; margin: 10px 0;">
-            <button id="dictationListenBtn" style="background: rgba(29, 185, 84, 0.15); border: 2px solid var(--accent-spotify); color: var(--text-main); font-size: 1.3rem; font-weight: 700; width: 60px; height: 60px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; box-shadow: 0 4px 15px rgba(29, 185, 84, 0.2); outline: none;">
+            <button id="dictationListenBtn" title="Прослушать фразу" aria-label="Прослушать фразу" style="background: rgba(29, 185, 84, 0.15); border: 2px solid var(--accent-spotify); color: var(--text-main); font-size: 1.3rem; font-weight: 700; width: 60px; height: 60px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; box-shadow: 0 4px 15px rgba(29, 185, 84, 0.2); outline: none;">
               🔊
             </button>
             <button id="dictationHintBtn" style="background: rgba(255,255,255,0.06); padding: 8px 16px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); color: var(--text-main); font-weight: 600; transition: all 0.2s; outline: none;">
-              💡 Hint
+              💡 Подсказка
             </button>
           </div>
           
-          <textarea id="dictationInput" rows="2" placeholder="Type what you heard..." style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 12px; color: var(--text-main); font-family: inherit; font-size: 0.95rem; resize: none; outline: none; transition: border-color 0.2s; box-sizing: border-box;"></textarea>
+          <textarea id="dictationInput" rows="2" placeholder="Введите услышанный текст..." style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 12px; color: var(--text-main); font-family: inherit; font-size: 0.95rem; resize: none; outline: none; transition: border-color 0.2s; box-sizing: border-box;"></textarea>
           
           <div id="dictationFeedback" style="display: none; padding: 10px 14px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; line-height: 1.4; box-sizing: border-box; width: 100%;"></div>
           
           <div style="display: flex; align-items: center; gap: 15px; width: 100%;">
             <button id="dictationCheckBtn" disabled style="background: var(--accent-spotify); padding: 8px 22px; border-radius: 20px; font-size: 0.85rem; border: none; color: #000000; font-weight: 700; cursor: pointer; transition: all 0.2s; opacity: 0.5; outline: none; user-select: none;">
-              Check
+              Проверить
             </button>
           </div>
         </div>
@@ -565,20 +568,20 @@
         <div class="lyrics-board-card" id="lyricsBoardCard">
           <div class="lyrics-hint">
             <div class="lyrics-hint-dot"></div>
-            <span>Click on any lyric line to launch an interactive AI analysis of pronunciation, translation, and grammar.</span>
+            <span>Нажмите на любую строку текста, чтобы запустить интерактивный ИИ-разбор произношения, перевода и грамматики.</span>
           </div>
 
           <!-- AI Background Pre-fetching Status Bar (Premium Usability Upgrade) -->
           <div id="prefetchStatusContainer" style="display: none; margin-bottom: 12px; padding: 10px 16px; border-radius: 12px; background: rgba(139, 92, 246, 0.04); border: 1px solid rgba(139, 92, 246, 0.12); font-size: 0.8rem; align-items: center; justify-content: space-between; gap: 12px; transition: all 0.3s ease; box-sizing: border-box; width: 100%;">
             <div style="display: flex; align-items: center; gap: 8px;">
               <span class="pulse-dot-violet" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #8b5cf6; box-shadow: 0 0 8px #8b5cf6; flex-shrink: 0;"></span>
-              <span id="prefetchStatusText" style="color: var(--text-main); font-weight: 500;">Preparing AI song analysis...</span>
+              <span id="prefetchStatusText" style="color: var(--text-main); font-weight: 500;">Подготовка ИИ-разбора песни...</span>
             </div>
             <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
               <div style="width: 80px; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; position: relative;">
                 <div id="prefetchProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #8b5cf6, #ec4899); transition: width 0.4s ease;"></div>
               </div>
-              <button id="togglePrefetchBtn" style="background: none; border: none; padding: 4px 8px; font-size: 0.72rem; color: var(--accent-spotify); cursor: pointer; font-weight: 600; outline: none; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'" title="Pause background analysis">Pause</button>
+              <button id="togglePrefetchBtn" style="background: none; border: none; padding: 4px 8px; font-size: 0.72rem; color: var(--accent-spotify); cursor: pointer; font-weight: 600; outline: none; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'" title="Приостановить фоновый анализ">Пауза</button>
             </div>
           </div>
 
@@ -590,13 +593,13 @@
       </section>
 
       <!-- Right Column: Hidden Overlay Drawer Panel (Inside sidebar-panel overlay) -->
-      <aside class="sidebar-panel" id="sidebarPanel" aria-label="AI smart analysis panel">
+      <aside class="sidebar-panel" id="sidebarPanel" aria-label="Панель умного ИИ-разбора">
         <div class="sidebar-header">
           <div class="sidebar-title-container">
-            <span class="ai-badge">AI INSIGHTS</span>
-            <h2 class="sidebar-title">Line Analysis</h2>
+            <span class="ai-badge">ИИ-АНАЛИЗ</span>
+            <h2 class="sidebar-title">Разбор строки</h2>
           </div>
-          <button class="close-btn" id="closeBtn" aria-label="Close panel">
+          <button class="close-btn" id="closeBtn" aria-label="Закрыть панель">
             <!-- Close cross SVG Icon -->
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -614,11 +617,11 @@
           <div class="chat-divider"></div>
           <div class="chat-header">
             <span class="chat-icon">💬</span>
-            <span class="chat-label">Ask AI Tutor</span>
+            <span class="chat-label">Спросить ИИ-репетитора</span>
           </div>
           <div class="chat-input-wrapper">
-            <textarea class="chat-input" id="chatInput" placeholder="Ask AI about grammar, slang, or pronunciation in this line..." rows="2"></textarea>
-            <button class="chat-send-btn" id="chatSendBtn" aria-label="Send question" title="Send question">
+            <textarea class="chat-input" id="chatInput" placeholder="Спросите ИИ о грамматике, сленге или произношении в этой строке..." rows="2"></textarea>
+            <button class="chat-send-btn" id="chatSendBtn" aria-label="Отправить вопрос" title="Отправить вопрос">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="22" y1="2" x2="11" y2="13"></line>
                 <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
@@ -636,7 +639,7 @@
 
     <!-- 3. Minimalist Decorative Footer -->
     <footer class="app-footer">
-      <p>© 2026 AI Lyric-Trainer. Crafted for high-end language acquisition. GPU accelerated 60 FPS.</p>
+      <p>© 2026 AI Lyric-Trainer. Платформа для изучения английского по музыке и видео.</p>
     </footer>
 
   </div>
@@ -672,47 +675,47 @@
     </button>
   </div>
 
-  <script type="module" src="modules/types.js"></script>
-  <script defer src="modules/modal-templates-dict.js?v=3.8.4"></script>
-  <script type="module" src="modules/modal-templates.js?v=3.8.4"></script>
-  <script type="module" src="modules/ui-dialogs.js"></script>
-  <script type="module" src="data/playlist_db.js?v=2.5.1"></script>
-  <script type="module" src="modules/songs-data.js"></script>
-  <script type="module" src="data/essentialWords.js"></script>
-  <script defer src="data/irregular-verbs-data.js?v=3.8.3"></script>
-  <script type="module" src="modules/ai-client.js?v=3.7.1"></script>
-  <script defer src="modules/ai-prefetch.js?v=3.7.1"></script>
-  <script defer src="modules/ai-sidebar.js?v=3.7.1"></script>
-  <script defer src="modules/gemini-ai.js?v=3.7.1"></script>
+  <script defer src="modules/types.js"></script>
+  <script defer src="modules/modal-templates-dict.js?v=3.9.0"></script>
+  <script defer src="modules/modal-templates.js?v=3.9.0"></script>
+  <script defer src="modules/ui-dialogs.js"></script>
+  <script defer src="data/playlist_db.js?v=3.9.0"></script>
+  <script defer src="modules/songs-data.js"></script>
+  <script defer src="data/essentialWords.js"></script>
+  <script defer src="data/irregular-verbs-data.js?v=3.9.0"></script>
+  <script defer src="modules/ai-client.js?v=3.9.0"></script>
+  <script defer src="modules/ai-prefetch.js?v=3.9.0"></script>
+  <script defer src="modules/ai-sidebar.js?v=3.9.0"></script>
+  <script defer src="modules/gemini-ai.js?v=3.9.0"></script>
   <script defer src="modules/phrase-builder-game.js"></script>
-  <script type="module" src="modules/lyrics-api.js"></script>
-  <script type="module" src="modules/modal-helpers.js?v=3.7.1"></script>
-  <script type="module" src="modules/shadowing-dictation.js"></script>
-  <script type="module" src="modules/word-edit-modal.js?v=3.7.1"></script>
-  <script type="module" src="modules/events-manager.js?v=3.7.1"></script>
-  <script type="module" src="modules/store.js?v=3.7.1"></script>
-  <script defer src="modules/dict-categories.js?v=3.8.4"></script>
-  <script defer src="modules/dict-stats.js?v=3.8.4"></script>
-  <script defer src="modules/daily-tracker.js?v=3.8.4"></script>
-  <script defer src="modules/dict-word-card.js?v=3.8.4"></script>
-  <script defer src="modules/dict-song-examples.js?v=3.8.4"></script>
-  <script defer src="modules/dict-games.js?v=3.8.4"></script>
-  <script defer src="modules/dict-modals-manual.js?v=3.8.4"></script>
-  <script type="module" src="modules/dict-leitner-engine.js?v=3.8.4"></script>
-  <script defer src="modules/dict-flashcard-3d.js?v=3.8.4"></script>
-  <script defer src="modules/dict-session-manager.js?v=3.8.4"></script>
-  <script defer src="modules/dict-list-view.js?v=3.8.4"></script>
-  <script defer src="modules/dictionary-trainer.js?v=3.8.4"></script>
-  <script defer src="modules/irregular-verbs.js?v=3.8.4"></script>
-  <script defer src="modules/irregular-verbs-trainer.js?v=3.8.4"></script>
-  <script type="module" src="modules/spotify-controller.js?v=3.7.1"></script>
-  <script type="module" src="modules/grammar-rules.js?v=3.7.1"></script>
-  <script defer src="modules/notebook-module.js?v=3.7.1"></script>
-  <script defer src="modules/galaxy-course.js?v=3.7.1"></script>
-  <script type="module" src="modules/gamification.js?v=3.7.1"></script>
-  <script defer src="modules/playlist-manager.js?v=3.7.1"></script>
-  <script defer src="modules/subtitles-engine.js?v=3.7.1"></script>
-  <script defer src="app.js?v=3.8.3"></script>
+  <script defer src="modules/lyrics-api.js"></script>
+  <script defer src="modules/modal-helpers.js?v=3.9.0"></script>
+  <script defer src="modules/shadowing-dictation.js"></script>
+  <script defer src="modules/word-edit-modal.js?v=3.9.0"></script>
+  <script defer src="modules/events-manager.js?v=3.9.0"></script>
+  <script defer src="modules/store.js?v=3.9.0"></script>
+  <script defer src="modules/dict-categories.js?v=3.9.0"></script>
+  <script defer src="modules/dict-stats.js?v=3.9.0"></script>
+  <script defer src="modules/daily-tracker.js?v=3.9.0"></script>
+  <script defer src="modules/dict-word-card.js?v=3.9.0"></script>
+  <script defer src="modules/dict-song-examples.js?v=3.9.0"></script>
+  <script defer src="modules/dict-games.js?v=3.9.0"></script>
+  <script defer src="modules/dict-modals-manual.js?v=3.9.0"></script>
+  <script defer src="modules/dict-leitner-engine.js?v=3.9.0"></script>
+  <script defer src="modules/dict-flashcard-3d.js?v=3.9.0"></script>
+  <script defer src="modules/dict-session-manager.js?v=3.9.0"></script>
+  <script defer src="modules/dict-list-view.js?v=3.9.0"></script>
+  <script defer src="modules/dictionary-trainer.js?v=3.9.0"></script>
+  <script defer src="modules/irregular-verbs.js?v=3.9.0"></script>
+  <script defer src="modules/irregular-verbs-trainer.js?v=3.9.0"></script>
+  <script defer src="modules/spotify-controller.js?v=3.9.0"></script>
+  <script defer src="modules/grammar-rules.js?v=3.9.0"></script>
+  <script defer src="modules/notebook-module.js?v=3.9.0"></script>
+  <script defer src="modules/galaxy-course.js?v=3.9.0"></script>
+  <script defer src="modules/gamification.js?v=3.9.0"></script>
+  <script defer src="modules/playlist-manager.js?v=3.9.0"></script>
+  <script defer src="modules/subtitles-engine.js?v=3.9.0"></script>
+  <script defer src="app.js?v=3.9.0"></script>
   <script>
     // PWA Service Worker Registration
     if ('serviceWorker' in navigator && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
@@ -760,6 +763,7 @@
       const uid = user ? user.uid : null;
       const overrideUid = localStorage.getItem('sync_manager_override_uid');
 
+      const escapeAttr = (str) => String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
       let bodyHTML = '';
 
       if (uid && !user.isOverride) {
@@ -767,14 +771,14 @@
         bodyHTML = `
           <div style="text-align: center; margin-bottom: 16px;">
             <div style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">
-              Вы вошли через Google как <strong style="color: var(--text-main);">${user.displayName || 'Пользователь'}</strong>
+              Вы вошли через Google как <strong style="color: var(--text-main);">${escapeAttr(user.displayName || 'Пользователь')}</strong>
             </div>
             <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 12px;">
               Скопируйте код ниже и введите его на другом устройстве, чтобы связать аккаунты.
             </div>
           </div>
           <div style="display: flex; gap: 8px; align-items: center;">
-            <input type="text" id="linkDeviceCodeOutput" value="${uid}" readonly
+            <input type="text" id="linkDeviceCodeOutput" value="${escapeAttr(uid)}" readonly
               style="flex: 1; padding: 10px 12px; font-size: 0.82rem; border-radius: 10px;
               background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass);
               color: var(--text-main); font-family: monospace; outline: none; cursor: text;"
@@ -814,7 +818,7 @@
             </div>
           </div>
           <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 14px;">
-            <input type="text" value="${overrideUid}" readonly
+            <input type="text" value="${escapeAttr(overrideUid)}" readonly
               style="flex: 1; padding: 10px 12px; font-size: 0.75rem; border-radius: 10px;
               background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass);
               color: var(--text-muted); font-family: monospace; outline: none; cursor: text;"
@@ -891,10 +895,9 @@
         window.openModalEl(wrapper);
       }
 
-      // Close
+      // Close (backdrop click intentionally disabled)
       const closeBtn = document.getElementById('linkDeviceCloseBtn');
       if (closeBtn) closeBtn.addEventListener('click', () => closeLinkDeviceModal());
-      wrapper.addEventListener('click', (e) => { if (e.target === wrapper) closeLinkDeviceModal(); });
 
       // Copy
       const copyBtn = document.getElementById('linkDeviceCopyBtn');
@@ -1000,6 +1003,7 @@
         modal.remove();
       }
     }
+    window.closeLinkDeviceModal = closeLinkDeviceModal;
   </script>
 
   <!-- Spotify Now Playing Widget -->

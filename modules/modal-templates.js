@@ -10,74 +10,75 @@
  * ============================================================================
  */
 
-export const ALL_MODALS_HTML = `
+(function () {
+const ALL_MODALS_HTML = `
 <!-- API Settings Modal -->
   <div class="modal-overlay" id="settingsModal" style="display: none;">
     <div class="modal-card" style="max-width: 480px; width: 95%;">
       <div class="modal-header">
-        <h3 style="display: flex; align-items: center; gap: 8px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> App Settings</h3>
+        <h3 style="display: flex; align-items: center; gap: 8px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Настройки приложения</h3>
         <button class="modal-close-btn" id="closeSettingsBtn" >✕</button>
       </div>
       <div class="modal-body" style="display: flex; flex-direction: column; gap: 18px; max-height: 70vh; overflow-y: auto; text-align: left; padding: 20px;">
         
         <!-- Section 1: API Key -->
         <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 14px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px;">
-          <h4 style="margin: 0 0 4px 0; color: var(--accent-spotify); font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">🔑 API Key for AI Analysis</h4>
+          <h4 style="margin: 0 0 4px 0; color: var(--accent-spotify); font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">🔑 API-ключ для AI-анализа</h4>
           <p style="margin: 0; font-size: 0.78rem; color: var(--text-sub); line-height: 1.4;">
-            Used for AI analysis via OpenRouter or Gemini API.
+            Используется для разбора текста через OpenRouter или Google Gemini API.
           </p>
           <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
-            <input type="password" id="apiKeyInput" placeholder="Paste sk-or-... or AIzaSy..." autocomplete="off" style="width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 12px; color: var(--text-main); font-size: 0.85rem; outline: none;">
+            <input type="password" id="apiKeyInput" placeholder="Вставьте sk-or-... или AIzaSy..." autocomplete="off" style="width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 12px; color: var(--text-main); font-size: 0.85rem; outline: none;">
           </div>
           <div class="modal-status" id="apiStatusMessage" style="font-size: 0.75rem; margin-top: 4px; display: none;"></div>
         </div>
 
         <!-- Section 2: Hotkeys & Shortcuts -->
         <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 14px; border-radius: 12px; display: flex; flex-direction: column; gap: 12px;">
-          <h4 style="margin: 0 0 2px 0; color: #a78bfa; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">📓 Notebook Shortcut</h4>
+          <h4 style="margin: 0 0 2px 0; color: #a78bfa; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">📓 Быстрый вызов заметок</h4>
           
           <!-- Keyboard Hotkey Configuration -->
           <div style="display: flex; flex-direction: column; gap: 6px;">
-            <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-sub); text-transform: uppercase;"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M6 12h.01"/><path d="M10 12h.01"/><path d="M14 12h.01"/><path d="M18 12h.01"/><path d="M7 16h10"/></svg> Keyboard hotkey:</label>
+            <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-sub); text-transform: uppercase;"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M6 12h.01"/><path d="M10 12h.01"/><path d="M14 12h.01"/><path d="M18 12h.01"/><path d="M7 16h10"/></svg> Клавиша клавиатуры:</label>
             <div style="display: flex; gap: 8px; align-items: center;">
-              <button id="notebookHotkeyRecorder" style="flex-grow: 1; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 10px; color: var(--text-main); font-size: 0.85rem; font-weight: 600; cursor: pointer; text-align: center; outline: none; transition: all 0.2s;" title="Click to set a key">
-                Press to record...
+              <button id="notebookHotkeyRecorder" style="flex-grow: 1; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 10px; color: var(--text-main); font-size: 0.85rem; font-weight: 600; cursor: pointer; text-align: center; outline: none; transition: all 0.2s;" title="Нажмите, чтобы задать клавишу">
+                Нажмите для записи...
               </button>
-              <button id="notebookHotkeyClear" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #ef4444; border-radius: 10px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;" title="Reset key">✕</button>
+              <button id="notebookHotkeyClear" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #ef4444; border-radius: 10px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;" title="Сбросить клавишу">✕</button>
             </div>
-            <span style="font-size: 0.68rem; color: var(--text-muted);">Instantly open and close the notebook with a key press (e.g., Alt+N, F4, or N).</span>
+            <span style="font-size: 0.68rem; color: var(--text-muted);">Мгновенно открывайте и закрывайте блокнот нажатием клавиши (напр., Alt+N, F4 или N).</span>
           </div>
 
           <!-- Mouse Trigger Configuration -->
           <div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px;">
-            <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-sub); text-transform: uppercase;">🖱️ Mouse quick action:</label>
+            <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-sub); text-transform: uppercase;">🖱️ Быстрое действие мышью:</label>
             <select id="notebookMouseTriggerSelect" style="width: 100%; height: 38px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 0 10px; color: var(--text-main); font-size: 0.85rem; outline: none; box-sizing: border-box; cursor: pointer;">
-              <option value="none">❌ Disabled (tab click only)</option>
-              <option value="middle">🖱️ Middle mouse button (scroll wheel)</option>
-              <option value="dblclick">🖱️ Double-click on page background</option>
+              <option value="none">❌ Отключено (только по кнопке)</option>
+              <option value="middle">🖱️ Средняя кнопка мыши (колёсико)</option>
+              <option value="dblclick">🖱️ Двойной клик по фону страницы</option>
             </select>
-            <span style="font-size: 0.68rem; color: var(--text-muted);">Mouse quick action to toggle the notebook from anywhere.</span>
+            <span style="font-size: 0.68rem; color: var(--text-muted);">Быстрый вызов или скрытие заметок мышью из любого места.</span>
           </div>
 
         </div>
 
         <!-- Section 3: Spotify Auto-Pause -->
         <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 14px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px;">
-          <h4 style="margin: 0 0 4px 0; color: #1db954; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">🎧 Spotify Auto-Pause</h4>
+          <h4 style="margin: 0 0 4px 0; color: #1db954; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">🎧 Автопауза Spotify</h4>
           <p style="margin: 0; font-size: 0.78rem; color: var(--text-sub); line-height: 1.4;">
-            Automatically pauses Spotify when watching video lessons and resumes it when video is paused.
+            Автоматически ставит Spotify на паузу во время просмотра видеоуроков и возобновляет после паузы.
           </p>
           <div class="form-group" style="margin: 0; display: flex; flex-direction: column; gap: 4px;">
-            <input type="text" id="spotifyClientIdInput" placeholder="Enter Spotify Client ID..." autocomplete="off" style="width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 12px; color: var(--text-main); font-size: 0.85rem; outline: none;">
+            <input type="text" id="spotifyClientIdInput" placeholder="Введите Spotify Client ID..." autocomplete="off" style="width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 12px; color: var(--text-main); font-size: 0.85rem; outline: none;">
           </div>
           <button id="spotifyConnectBtn" style="background: #1db954; color: #000; border: none; font-weight: 700; border-radius: 20px; padding: 8px 16px; margin-top: 4px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; box-shadow: 0 4px 10px rgba(29, 185, 84, 0.2); transition: all 0.2s;">
-            <span>Connect Spotify</span>
+            <span>Подключить Spotify</span>
           </button>
           <div id="spotifyStatusMessage" style="font-size: 0.75rem; margin-top: 2px; color: #a78bfa; display: none;"></div>
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
             <div style="display: flex; flex-direction: column; gap: 4px;">
-              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Spotify Auto-Pause</span>
-              <span style="font-size: 0.68rem; color: var(--text-muted);">Pause Spotify during video playback and resume when paused.</span>
+              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Автопауза Spotify</span>
+              <span style="font-size: 0.68rem; color: var(--text-muted);">Ставить Spotify на паузу при запуске видеоурока и возвращать при паузе.</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="spotifyAutoPauseToggle" checked>
@@ -86,8 +87,8 @@ export const ALL_MODALS_HTML = `
           </div>
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
             <div style="display: flex; flex-direction: column; gap: 4px;">
-              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Now Playing</span>
-              <span style="font-size: 0.68rem; color: var(--text-muted);">Show a widget with the current Spotify track in the corner of the screen.</span>
+              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Сейчас играет</span>
+              <span style="font-size: 0.68rem; color: var(--text-muted);">Показывать мини-виджет с текущим треком Spotify в углу экрана.</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="spotifyNowPlayingToggle" checked>
@@ -97,11 +98,11 @@ export const ALL_MODALS_HTML = `
         </div>
         <!-- Section 4: Dictionary Options -->
         <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 14px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px;">
-          <h4 style="margin: 0 0 4px 0; color: #fbbf24; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">📚 Dictionary Settings</h4>
+          <h4 style="margin: 0 0 4px 0; color: #fbbf24; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">📚 Настройки словаря</h4>
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
             <div style="display: flex; flex-direction: column; gap: 4px;">
-              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Capitalize first letter</span>
-              <span style="font-size: 0.68rem; color: var(--text-muted);">Automatically capitalize the first letter when adding to the dictionary.</span>
+              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Заглавная буква</span>
+              <span style="font-size: 0.68rem; color: var(--text-muted);">Автоматически делать первую букву заглавной при добавлении в словарь.</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="dictionaryCapitalizeToggle" checked>
@@ -121,11 +122,11 @@ export const ALL_MODALS_HTML = `
 
         <!-- Section 5: Notebook Settings -->
         <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 14px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px;">
-          <h4 style="margin: 0 0 4px 0; color: #3b82f6; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">📝 Notebook Settings</h4>
+          <h4 style="margin: 0 0 4px 0; color: #3b82f6; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">📝 Настройки заметок</h4>
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
             <div style="display: flex; flex-direction: column; gap: 4px;">
-              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Show Line Numbers</span>
-              <span style="font-size: 0.68rem; color: var(--text-muted);">Display line numbers on the left side of notes.</span>
+              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Нумерация строк</span>
+              <span style="font-size: 0.68rem; color: var(--text-muted);">Показывать номера строк с левой стороны редактора заметок.</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="notebookLineNumbersToggle" checked>
@@ -136,11 +137,11 @@ export const ALL_MODALS_HTML = `
 
         <!-- Section 6: Performance Options -->
         <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 14px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px;">
-          <h4 style="margin: 0 0 4px 0; color: #10b981; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">⚡ Performance</h4>
+          <h4 style="margin: 0 0 4px 0; color: #10b981; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">⚡ Производительность</h4>
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
             <div style="display: flex; flex-direction: column; gap: 4px;">
-              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">GPU Saver Mode</span>
-              <span style="font-size: 0.68rem; color: var(--text-muted);">Disable background blur to improve performance on weaker GPUs.</span>
+              <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-main);">Экономия GPU</span>
+              <span style="font-size: 0.68rem; color: var(--text-muted);">Отключает размытие фона для более плавной работы на слабых устройствах.</span>
             </div>
             <label class="switch">
               <input type="checkbox" id="performanceToggle">
@@ -151,16 +152,16 @@ export const ALL_MODALS_HTML = `
 
         <!-- Section 5: Backup & Restore -->
         <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 14px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px;">
-          <h4 style="margin: 0 0 4px 0; color: #3b82f6; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">💾 Backup & Transfer</h4>
+          <h4 style="margin: 0 0 4px 0; color: #3b82f6; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">💾 Резервная копия и перенос</h4>
           <p style="margin: 0; font-size: 0.68rem; color: var(--text-muted); line-height: 1.45;">
-            Save a backup of your learning progress to a file or transfer it to another device.
+            Сохраните резервную копию вашего прогресса в файл или перенесите данные на другое устройство.
           </p>
           <div style="display: flex; gap: 8px; margin-top: 4px;">
             <button id="exportBackupBtn" class="modal-btn" style="flex-grow: 1; margin: 0; padding: 8px 12px; font-size: 0.78rem; font-weight: 700; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.25); color: #3b82f6; border-radius: 10px; cursor: pointer; transition: all 0.2s; outline: none;">
-              📥 Export (Save)
+              📥 Экспорт
             </button>
             <button id="importBackupBtn" class="modal-btn" style="flex-grow: 1; margin: 0; padding: 8px 12px; font-size: 0.78rem; font-weight: 700; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25); color: #10b981; border-radius: 10px; cursor: pointer; transition: all 0.2s; outline: none;">
-              📤 Import (Load)
+              📤 Импорт
             </button>
           </div>
           <input type="file" id="importBackupFileInput" accept=".json" style="display: none;">
@@ -169,21 +170,21 @@ export const ALL_MODALS_HTML = `
 
         <!-- Section 6: Cloud Synchronization -->
         <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 14px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px;">
-          <h4 style="margin: 0 0 4px 0; color: #f43f5e; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">☁️ Cloud Sync (PC & Phone)</h4>
+          <h4 style="margin: 0 0 4px 0; color: #f43f5e; font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">☁️ Облачная синхронизация (ПК и телефон)</h4>
           <p style="margin: 0; font-size: 0.68rem; color: var(--text-muted); line-height: 1.45;">
-            Sync progress between your PC and phone. On PC, sign in with Google, then enter the code on your phone.
+            Синхронизируйте прогресс между ПК и телефоном. Войдите через Google на ПК и введите полученный код на телефоне.
           </p>
           
           <div id="syncAuthContainer" style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
             <!-- Not logged in state -->
             <div id="syncNotLoggedContainer" style="display: flex; flex-direction: column; gap: 8px;">
               <button id="syncGoogleLoginBtn" class="modal-btn" style="padding: 8px 12px; font-size: 0.78rem; font-weight: 700; background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.25); color: #f43f5e; border-radius: 10px; cursor: pointer; transition: all 0.2s; outline: none; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                Sign in with Google (on PC)
+                Войти через Google (на ПК)
               </button>
               <div style="display: flex; gap: 6px; align-items: stretch;">
-                <input type="text" id="syncCodeInput" placeholder="Transfer code (for phone)" autocomplete="off" style="flex-grow: 1; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 12px; color: var(--text-main); font-size: 0.8rem; outline: none; min-width: 0;">
+                <input type="text" id="syncCodeInput" placeholder="Код переноса (для телефона)" autocomplete="off" style="flex-grow: 1; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 8px 12px; color: var(--text-main); font-size: 0.8rem; outline: none; min-width: 0;">
                 <button id="syncLinkCodeBtn" class="modal-btn" style="padding: 0 14px; font-size: 0.78rem; font-weight: 700; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25); color: #10b981; border-radius: 10px; cursor: pointer; outline: none; flex-shrink: 0;">
-                  Link
+                  Связать
                 </button>
               </div>
             </div>
@@ -191,11 +192,11 @@ export const ALL_MODALS_HTML = `
             <!-- Logged in state -->
             <div id="syncLoggedInContainer" style="display: none; flex-direction: column; gap: 8px;">
               <div style="font-size: 0.8rem; color: var(--text-main); display: flex; flex-direction: column; gap: 4px;">
-                <span>Signed in as: <strong id="syncUserEmail" style="color: #f43f5e;">...</strong></span>
-                <span id="syncCodeDisplayContainer" style="display: none;">Your phone code: <strong id="syncUserCode" style="background: rgba(0,0,0,0.4); padding: 4px 8px; border-radius: 4px; user-select: all; font-family: monospace; display: inline-block; margin-top: 2px;">...</strong></span>
+                <span>Вы вошли как: <strong id="syncUserEmail" style="color: #f43f5e;">...</strong></span>
+                <span id="syncCodeDisplayContainer" style="display: none;">Код для телефона: <strong id="syncUserCode" style="background: rgba(0,0,0,0.4); padding: 4px 8px; border-radius: 4px; user-select: all; font-family: monospace; display: inline-block; margin-top: 2px;">...</strong></span>
               </div>
               <button id="syncLogoutBtn" class="modal-btn" style="padding: 6px 12px; font-size: 0.75rem; font-weight: 600; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: var(--text-main); border-radius: 10px; cursor: pointer; transition: all 0.2s; outline: none; align-self: flex-start;">
-                Sign Out / Unlink
+                Выйти / Отвязать
               </button>
             </div>
           </div>
@@ -203,8 +204,8 @@ export const ALL_MODALS_HTML = `
 
       </div>
       <div class="modal-footer" style="padding: 12px 24px; border-top: 1px solid rgba(255,255,255,0.05);">
-        <button class="modal-btn secondary-btn" id="resetApiKeyBtn" style="margin: 0;">Reset All</button>
-        <button class="modal-btn primary-btn" id="saveApiKeyBtn" style="margin: 0; background: var(--accent-spotify); color: #000;">Save Settings</button>
+        <button class="modal-btn secondary-btn" id="resetApiKeyBtn" style="margin: 0;">Сбросить всё</button>
+        <button class="modal-btn primary-btn" id="saveApiKeyBtn" style="margin: 0; background: var(--accent-spotify); color: #000;">Сохранить настройки</button>
       </div>
     </div>
   </div>
@@ -213,23 +214,23 @@ export const ALL_MODALS_HTML = `
   <div class="modal-overlay" id="editLyricsModal" style="display: none;">
     <div class="modal-card" style="max-width: 600px;">
       <div class="modal-header">
-        <h3>📝 Edit Song Lyrics</h3>
+        <h3>📝 Редактировать текст песни</h3>
         <button class="modal-close-btn" id="closeEditLyricsBtn" >✕</button>
       </div>
       <div class="modal-body">
         <p style="font-size: 0.85rem; color: var(--text-sub); margin-bottom: 1.25rem;">
-          You can fix typos or paste the correct lyrics from Spotify or Genius.
-          Each blank line separates the text into verses (3-4 lines each).
+          Вы можете исправить опечатки или вставить правильный текст из Spotify / Genius.
+          Пустая строка разделяет текст на строфы (по 3–4 строки).
         </p>
         
         <div class="form-group" style="margin-bottom: 0px;">
-          <label for="editLyricsTextarea">Song lyrics:</label>
-          <textarea id="editLyricsTextarea" placeholder="Enter or paste English song lyrics..."></textarea>
+          <label for="editLyricsTextarea">Текст песни:</label>
+          <textarea id="editLyricsTextarea" placeholder="Введите или вставьте текст песни на английском..."></textarea>
         </div>
       </div>
       <div class="modal-footer">
-        <button class="modal-btn secondary-btn" id="cancelEditLyricsBtn">Cancel</button>
-        <button class="modal-btn primary-btn" id="saveEditLyricsBtn">Save изменения</button>
+        <button class="modal-btn secondary-btn" id="cancelEditLyricsBtn">Отмена</button>
+        <button class="modal-btn primary-btn" id="saveEditLyricsBtn">Сохранить изменения</button>
       </div>
     </div>
   </div>
@@ -277,8 +278,8 @@ export const ALL_MODALS_HTML = `
       <!-- Input controls bar -->
       <div style="display: flex; gap: 8px; align-items: center; width: 100%; box-sizing: border-box; padding: 12px 16px; background: rgba(255,255,255,0.01); border-top: 1px solid rgba(255,255,255,0.08); flex-shrink: 0;">
         <input type="text" id="roleplayChatInput" placeholder="Введите ваш ответ на английском..." style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); color: var(--text-main); font-size: 0.82rem; outline: none; flex-grow: 1; border-radius: 20px; padding: 8px 16px; height: 38px; box-sizing: border-box;">
-        <button id="sendRoleplayMsgBtn" style="background: var(--accent-spotify); border: none; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; outline: none; flex-shrink: 0; box-shadow: 0 4px 10px rgba(29,185,84,0.25);">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <button id="sendRoleplayMsgBtn" style="background: var(--accent-spotify); color: #000000; border: none; border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; outline: none; flex-shrink: 0; box-shadow: 0 4px 10px rgba(29,185,84,0.25);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
             <line x1="22" y1="2" x2="11" y2="13"></line>
             <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
           </svg>
@@ -300,7 +301,7 @@ export const ALL_MODALS_HTML = `
     <div class="modal-card video-course-modal-card">
       <div class="modal-header">
         <h3 style="margin: 0; font-weight: 700; color: var(--text-main); font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
-          🎬 Video Course English Galaxy
+          🎬 Видеокурс English Galaxy
         </h3>
         <button class="modal-close-btn" id="closeVideoCourseModalBtn" >✕</button>
       </div>
@@ -360,7 +361,7 @@ export const ALL_MODALS_HTML = `
             <span class="floating-video-title">English Galaxy</span>
             <div class="floating-video-controls">
               <button id="expandFloatingVideoBtn" title="Развернуть" style="font-size: 1.2rem;">&#9744;</button>
-              <button id="closeFloatingVideoBtn" title="Close" style="font-size: 1.2rem;">&#10005;</button>
+              <button id="closeFloatingVideoBtn" title="Закрыть" style="font-size: 1.2rem;">&#10005;</button>
             </div>
           </div>
           <div id="activeVideoPlayer" class="video-player-wrapper">
@@ -568,7 +569,7 @@ export const ALL_MODALS_HTML = `
           <svg class="ui-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H8v2h8v-2h-1c-.55 0-1-.45-1-1v-2.34"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
           <span>Моя активность и достижения</span>
         </h3>
-        <button class="modal-close-btn" id="closeGamificationBtn"  title="Close">✕</button>
+        <button class="modal-close-btn" id="closeGamificationBtn"  title="Закрыть">✕</button>
       </div>
 
       <div class="modal-body" style="flex-grow: 1; flex-shrink: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 24px; display: flex; flex-direction: column; gap: 24px;">
@@ -603,7 +604,7 @@ export const ALL_MODALS_HTML = `
             </div>
           </div>
           <div style="display: flex; gap: 8px;">
-            <a href="sparks.html" target="_blank" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 20px; background: linear-gradient(135deg, #8b5cf6, #6366f1); border: 1px solid rgba(139,92,246,0.5); color: #ffffff; font-size: 0.85rem; font-weight: 700; text-decoration: none; box-shadow: var(--shadow-sm); transition: transform 0.2s;">
+            <a href="sparks.html" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 20px; background: linear-gradient(135deg, #8b5cf6, #6366f1); border: 1px solid rgba(139,92,246,0.5); color: #ffffff; font-size: 0.85rem; font-weight: 700; text-decoration: none; box-shadow: var(--shadow-sm); transition: transform 0.2s;">
               <span>Открыть Sparks</span>
             </a>
           </div>
@@ -771,7 +772,7 @@ export const ALL_MODALS_HTML = `
           <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
           <span>Справочник правил</span>
         </h3>
-        <button class="modal-close-btn" id="closeRulesBtn"  title="Close">✕</button>
+        <button class="modal-close-btn" id="closeRulesBtn"  title="Закрыть">✕</button>
       </div>
       
       <!-- Sub-header / Tabs -->
@@ -818,18 +819,18 @@ export const ALL_MODALS_HTML = `
   <!-- ═══════════════════════════════════════════════════════════════════ -->
   <!-- IRREGULAR VERBS HUB — Catalog, Dictionary Integration & Trainer   -->
   <!-- ═══════════════════════════════════════════════════════════════════ -->
-  <div class="modal-overlay" id="irregularVerbsModal" style="display: none; z-index: 200050;">
+  <div class="modal-overlay" id="irregularVerbsModal" style="display: none; z-index: 10120;">
     <div class="modal-card" style="width: 700px; max-width: 95%; height: 82vh; display: flex; flex-direction: column;">
       <div class="mobile-drag-handle"></div>
 
       <div class="modal-header" style="flex-shrink: 0;">
-        <h3 style="display: flex; align-items: center; gap: 8px;">
-          <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></svg>
-          <span>Неправильные глаголы</span>
+        <h3 class="irreg-modal-title" style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+          <svg class="ui-icon" width="18" height="18" style="flex-shrink: 0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></svg>
+          <span class="irreg-modal-title-text">Неправильные глаголы</span>
         </h3>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span id="irregTotalCountBadge" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;"></span>
-          <span id="irregInDictCountBadge" style="font-size: 0.72rem; color: var(--accent-spotify); font-weight: 700;"></span>
+        <div class="irreg-header-meta" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+          <span id="irregTotalCountBadge" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600; white-space: nowrap;"></span>
+          <span id="irregInDictCountBadge" style="font-size: 0.72rem; color: var(--accent-spotify); font-weight: 700; white-space: nowrap;"></span>
           <button class="modal-close-btn" id="closeIrregularVerbsBtn" title="Закрыть">✕</button>
         </div>
       </div>
@@ -849,42 +850,44 @@ export const ALL_MODALS_HTML = `
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex-shrink: 0;">
             <div class="premium-search-box" style="flex-grow: 1; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass);">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity: 0.5; color: var(--text-main); flex-shrink: 0;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input type="text" id="irregSearchInput" placeholder="Поиск по формам или переводу..." style="background: transparent; border: none; color: var(--text-main); font-size: 0.85rem; outline: none; width: 100%;">
+              <input type="text" id="irregSearchInput" placeholder="Поиск по формам или переводу..." enterkeyhint="search" style="background: transparent; border: none; color: var(--text-main); font-size: 0.85rem; outline: none; width: 100%;">
             </div>
           </div>
 
           <!-- Filter Pills -->
-          <div style="display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0;">
+          <div class="irreg-filter-row" style="display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0;">
             <button class="irreg-filter-pill active" data-filter="all">Все глаголы</button>
+            <button class="irreg-filter-pill" data-filter="not_learned">Неизученные</button>
             <button class="irreg-filter-pill" data-filter="in_dict">В моём словаре</button>
           </div>
 
           <!-- Action row -->
-          <div style="display: flex; gap: 8px; flex-shrink: 0; align-items: center; justify-content: space-between; flex-wrap: wrap;">
-            <button id="irregAddCustomVerbBtn" class="modal-btn secondary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 5px;">
+          <div class="irreg-action-row" style="display: flex; gap: 8px; flex-shrink: 0; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+            <button id="irregAddCustomVerbBtn" class="modal-btn secondary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 14px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
               <span>+ Добавить свой глагол</span>
             </button>
-            <button id="irregLaunchTrainFromCatBtn" class="modal-btn primary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 16px; border-radius: 10px;">
+            <button id="irregLaunchTrainFromCatBtn" class="modal-btn primary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 16px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;">
               <span>Начать тренировку</span>
             </button>
           </div>
 
-          <!-- Form to add custom verb (collapsible) -->
+          <!-- Form to add / edit custom verb (collapsible) -->
           <div id="irregAddCustomForm" style="display: none; flex-direction: column; gap: 10px; padding: 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: 14px; flex-shrink: 0; animation: fadeIn 0.2s ease;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Новый неправильный глагол</span>
-              <button id="irregCloseCustomFormBtn" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; line-height: 1;">✕</button>
+              <span id="irregCustomFormTitle" style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Новый неправильный глагол</span>
+              <button id="irregCloseCustomFormBtn" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 4px;" aria-label="Закрыть форму">✕</button>
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-              <input type="text" id="irregCustomV1" class="irreg-text-input" placeholder="V1 (Infinitive), напр: go" style="padding: 7px 10px; font-size: 0.82rem;" autocomplete="off">
-              <input type="text" id="irregCustomV2" class="irreg-text-input" placeholder="V2 (Past Simple), напр: went" style="padding: 7px 10px; font-size: 0.82rem;" autocomplete="off">
-              <input type="text" id="irregCustomV3" class="irreg-text-input" placeholder="V3 (Participle), напр: gone" style="padding: 7px 10px; font-size: 0.82rem;" autocomplete="off">
+            <div class="irreg-custom-forms-grid">
+              <input type="text" id="irregCustomV1" class="irreg-text-input" placeholder="V1 (Infinitive), напр: go" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+              <input type="text" id="irregCustomV2" class="irreg-text-input" placeholder="V2 (Past Simple), напр: went" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+              <input type="text" id="irregCustomV3" class="irreg-text-input" placeholder="V3 (Participle), напр: gone" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <input type="text" id="irregCustomTrans" class="irreg-text-input" placeholder="Перевод (русский), напр: идти" style="padding: 7px 10px; font-size: 0.82rem;" autocomplete="off">
-              <input type="text" id="irregCustomExample" class="irreg-text-input" placeholder="Пример предложения (опционально)" style="padding: 7px 10px; font-size: 0.82rem;" autocomplete="off">
+            <div id="irregAutofillSuggestions" class="irreg-autofill-suggestions" style="display: none;"></div>
+            <div class="irreg-custom-meta-grid">
+              <input type="text" id="irregCustomTrans" class="irreg-text-input" placeholder="Перевод (русский), напр: идти" autocomplete="off" enterkeyhint="next">
+              <input type="text" id="irregCustomExample" class="irreg-text-input" placeholder="Пример предложения (опционально)" autocomplete="off" enterkeyhint="done">
             </div>
-            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+            <div class="irreg-custom-actions" style="display: flex; justify-content: flex-end; gap: 8px;">
               <button id="irregCancelCustomBtn" class="modal-btn secondary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 14px; border-radius: 10px;">Отмена</button>
               <button id="irregSaveCustomBtn" class="modal-btn primary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 16px; border-radius: 10px;">Сохранить глагол</button>
             </div>
@@ -900,22 +903,23 @@ export const ALL_MODALS_HTML = `
         <div id="irregTrainerView" style="display: none; flex-direction: column; gap: 0.75rem; flex-grow: 1; min-height: 0; overflow: hidden;">
 
           <!-- Trainer Settings Row -->
-          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex-shrink: 0;">
+          <div class="irreg-trainer-settings-row" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex-shrink: 0;">
             <select id="irregTrainerModeSelect" class="premium-select-filter" style="flex: 1; min-width: 130px;">
               <option value="input">Ввод 3 форм</option>
               <option value="flashcard">Карточки</option>
               <option value="quiz">Тест</option>
             </select>
             <select id="irregTrainerScopeSelect" class="premium-select-filter" style="flex: 1; min-width: 130px;">
-              <option value="all">Все мои глаголы</option>
+              <option value="not_learned">Неизученные</option>
+              <option value="all">Все глаголы</option>
               <option value="my_verbs">Из словаря</option>
             </select>
           </div>
 
           <!-- Progress Bar -->
           <div style="flex-shrink: 0; display: flex; align-items: center; gap: 10px;">
-            <div style="flex-grow: 1; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-              <div id="irregTrainerProgressBar" style="height: 100%; width: 0%; background: var(--accent-spotify); border-radius: 3px; transition: width 0.3s ease;"></div>
+            <div class="irreg-progress-track" style="flex-grow: 1; height: 6px; border-radius: 3px; overflow: hidden;">
+              <div id="irregTrainerProgressBar" class="irreg-progress-fill" style="height: 100%; width: 0%; border-radius: 3px; transition: width 0.3s ease;"></div>
             </div>
             <span id="irregTrainerProgressText" style="font-size: 0.75rem; font-weight: 700; color: var(--text-sub); white-space: nowrap;">0 / 0</span>
           </div>
@@ -945,7 +949,7 @@ export const ALL_MODALS_HTML = `
 /**
  * Synchronously inject all modal templates into the DOM container
  */
-export function injectModalTemplates() {
+function injectModalTemplates() {
   const container = document.getElementById('modalsContainer') || document.body;
   if (!container) return;
   
@@ -970,5 +974,7 @@ if (typeof document !== 'undefined') {
 
 // Expose globally for backward compatibility
 if (typeof window !== 'undefined') {
+  window.ALL_MODALS_HTML = ALL_MODALS_HTML;
   window.injectModalTemplates = injectModalTemplates;
 }
+})();

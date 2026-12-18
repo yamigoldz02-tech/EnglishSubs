@@ -11,10 +11,12 @@
 // @AI-SECTION: DICTIONARY_LEITNER_TRAINER
 // ==========================================================================
 
+(function () {
 let activeDictTab = 'personal'; // 'personal' or 'essential'
-let dictTypeFilter = 'all'; // 'all', 'words', or 'phrases'
-let dictSortOption = 'default'; // Sort option for the dictionary
-// personalDictionary is now managed by window.AppStore
+window.activeDictTab = activeDictTab;
+let _dictUIBound = false;
+// dictTypeFilter & dictSortOption are hosted on window (dict-list-view.js)
+// personalDictionary is managed by window.AppStore
 // Study session state and persistence → moved to modules/dict-session-manager.js
 
 // Categories, folders, and category selector population → moved to modules/dict-categories.js
@@ -23,11 +25,13 @@ function initDictionary() {
   if (typeof window.loadCategories === 'function') window.loadCategories();
   if (typeof window.loadHiddenCategories === 'function') window.loadHiddenCategories();
   try {
-    const saved = localStorage.getItem('personal_dictionary');
+    const saved = localStorage.getItem('personal_dictionary') || localStorage.getItem('my_personal_dictionary');
     if (saved) {
-      personalDictionary = JSON.parse(saved);
+      const parsedDict = JSON.parse(saved);
+      window.personalDictionary = Array.isArray(parsedDict) ? parsedDict : [];
+      if (window.AppStore) window.AppStore.personalDictionary = window.personalDictionary;
       let migrated = false;
-      personalDictionary.forEach(w => {
+      window.personalDictionary.forEach(w => {
         if (w.category === undefined) { w.category = 'Общее'; migrated = true; }
         if (w.customCategory === undefined) { w.customCategory = 'Без категории'; migrated = true; }
         if (w.definition === undefined) { w.definition = ''; migrated = true; }
@@ -81,17 +85,18 @@ function updateEssentialProgress() {
 
   if (!window.top1000Words) return;
 
-  // Count words in top1000Words that exist in personalDictionary with level > 3
-  let masteredCount = 0;
-  personalDictionary.forEach(w => {
-    const isEssentialWord = window.top1000Words.includes(w.word.toLowerCase());
-    if (isEssentialWord && w.level > 3) {
-      masteredCount++;
+  const essentialSet = new Set(window.top1000Words.map(t => String(t).toLowerCase()));
+  const masteredWordsSet = new Set();
+  (window.personalDictionary || []).forEach(w => {
+    const key = (w.word || '').trim().toLowerCase();
+    if (key && essentialSet.has(key) && w.level > 3) {
+      masteredWordsSet.add(key);
     }
   });
+  const masteredCount = masteredWordsSet.size;
 
-  const total = window.top1000Words.length;
-  const pct = ((masteredCount / total) * 100).toFixed(1);
+  const total = essentialSet.size || window.top1000Words.length;
+  const pct = total > 0 ? ((masteredCount / total) * 100).toFixed(1) : '0.0';
 
   progressText.textContent = `${masteredCount} / ${total} (${pct}%)`;
   progressBar.style.width = `${pct}%`;
@@ -110,14 +115,17 @@ function updateSavedWordsCount() {
 }
 
 function saveDictionaryToStorage() {
-  localStorage.setItem('personal_dictionary', JSON.stringify(personalDictionary));
-  localStorage.setItem('my_personal_dictionary', JSON.stringify(personalDictionary));
+  const dict = window.personalDictionary || [];
+  if (window.AppStore) window.AppStore.personalDictionary = dict;
+  const serialized = JSON.stringify(dict);
+  localStorage.setItem('personal_dictionary', serialized);
+  localStorage.setItem('my_personal_dictionary', serialized);
   updateSavedWordsCount();
   updateEssentialProgress();
   renderDictWeekChart();
-  if (typeof currentSongKey !== 'undefined' && currentSongKey) {
+  if (typeof window.currentSongKey !== 'undefined' && window.currentSongKey) {
     try {
-      renderSong(currentSongKey);
+      renderSong(window.currentSongKey);
     } catch (e) {
       console.warn('Failed to re-render song after dictionary update:', e);
     }
@@ -285,7 +293,7 @@ function addWordToPersonalDictionary(word, translation, category = 'Из пес�
 
   const isDup = personalDictionary.some(w => w.word.toLowerCase() === eng.toLowerCase());
   if (isDup) {
-    alert(`"${eng}" уже есть в вашем словаре!`);
+    if (window.showToast) window.showToast(`"${eng}" уже есть в вашем словаре!`, 'info');
     return;
   }
 
@@ -329,17 +337,19 @@ function addWordToPersonalDictionary(word, translation, category = 'Из пес�
   }
 
   // Highlight successfully added state
-  alert(`"${eng}" успешно добавлено в ваш словарь! 🎓`);
+  if (window.showToast) window.showToast(`"${eng}" успешно добавлено в ваш словарь! 🎓`, 'success');
 }
 
 // Initialize dictionary type filter buttons (Words/Phrases/All)
 // Type filter pills, sort options, and sort algorithms → moved to modules/dict-list-view.js
 
 function setupDictionaryUI() {
+  if (_dictUIBound) return;
   let manualAddType = 'word';
   const openBtn = document.getElementById('openDictionaryBtn');
   const closeBtn = document.getElementById('closeDictionaryBtn');
   const modal = document.getElementById('dictionaryModal');
+  if (openBtn || modal) _dictUIBound = true;
   const clearBtn = document.getElementById('clearDictBtn');
   const searchInput = document.getElementById('dictSearchInput');
   const flashcard = document.getElementById('dictFlashcard');
@@ -461,6 +471,7 @@ function setupDictionaryUI() {
   if (tabPersonal && tabEssential) {
     const switchTab = (tab) => {
       activeDictTab = tab;
+      window.activeDictTab = tab;
       
       // Update UI classes
       if (tab === 'personal') {
@@ -690,7 +701,9 @@ function setupDictionaryUI() {
       resetFlashcard();
       
       // Update dictionary view behind the scenes if it's open or will be opened later
-      renderDictionary();
+      if (typeof renderDictWordsList === 'function') {
+        renderDictWordsList();
+      }
     });
   }
 
@@ -723,8 +736,8 @@ function setupDictionaryUI() {
     }
 
     // Reset type filter to 'all' when opening
-    dictTypeFilter = 'all';
-    dictSortOption = 'default';
+    window.dictTypeFilter = 'all';
+    window.dictSortOption = 'default';
     
     // Update type filter buttons to show 'all' as active
     const pillsContainer = document.getElementById('dictTypePills');
@@ -751,6 +764,7 @@ function setupDictionaryUI() {
     
     // Default to Personal tab
     activeDictTab = 'personal';
+    window.activeDictTab = 'personal';
     if (tabPersonal) {
       tabPersonal.classList.add('active');
       tabPersonal.style.color = 'var(--accent-spotify)';
@@ -765,6 +779,7 @@ function setupDictionaryUI() {
     }
     if (addCategoryBtn) addCategoryBtn.style.display = 'flex';
     if (addWordBtn) addWordBtn.style.display = 'flex';
+    if (dictFabContainer) dictFabContainer.style.display = 'flex';
     if (progressBarContainer) progressBarContainer.style.display = 'none';
     
     // Populate DOM first while invisible so animation runs at full 60fps
@@ -880,8 +895,6 @@ function setupDictionaryUI() {
   // Close training modal helper
   const closeTrainingModal = () => {
     closeModalEl(trainingModal);
-    document.documentElement.classList.remove('modal-open');
-    document.body.classList.remove('modal-open');
   };
 
   if (closeTrainingModalBtn) {
@@ -980,7 +993,7 @@ function setupDictionaryUI() {
       e.stopPropagation();
       const activeCat = categoryFilter ? categoryFilter.value : 'Все слова';
       if (activeDictTab === 'essential' || activeCat.startsWith('«Топ-')) {
-        alert("Встроенные частотные коллекции нельзя очистить. Переключитесь на вкладку «My Dictionary».");
+        if (window.showToast) window.showToast('Встроенные частотные коллекции нельзя очистить. Переключитесь на вкладку «Мой словарь».', 'info');
         return;
       }
       if (personalDictionary.length === 0) return;
@@ -1039,7 +1052,7 @@ function setupDictionaryUI() {
             opacity: 0.4;
             transition: opacity 0.2s;
             outline: none;
-          " disabled>☠️ Delete всё</button>
+          " disabled>☠️ Удалить всё</button>
           <button id="clearDictCancelBtn" style="
             background: transparent;
             color: var(--text-sub);
@@ -1050,7 +1063,7 @@ function setupDictionaryUI() {
             cursor: pointer;
             transition: opacity 0.2s;
             outline: none;
-          ">Cancel</button>
+          ">Отмена</button>
         </div>
       `;
 
@@ -1269,7 +1282,9 @@ function setupDictionaryUI() {
       );
       if (!confirmed) return;
       
-      personalDictionary = personalDictionary.filter(w => w.word !== activeWord);
+      const nextDict = (window.personalDictionary || []).filter(w => w.word !== activeWord);
+      window.personalDictionary = nextDict;
+      if (window.AppStore) window.AppStore.personalDictionary = nextDict;
       saveDictionaryToStorage();
       
       const wasInQueue = sessionQueue.some(w => w.word === activeWord);
@@ -1294,7 +1309,8 @@ function setupDictionaryUI() {
 // Flashcard trainer & Leitner scheduling algorithms → moved to modules/dict-session-manager.js
 
 function clearPersonalDictionary() {
-  personalDictionary = [];
+  window.personalDictionary = [];
+  if (window.AppStore) window.AppStore.personalDictionary = window.personalDictionary;
   saveDictionaryToStorage();
   if (typeof clearStudySession === 'function') clearStudySession();
   renderDictWordsList();
@@ -1315,4 +1331,5 @@ window.formatDictionaryWord = formatDictionaryWord;
 window.getFilteredDictionaryWords = getFilteredDictionaryWords;
 window.startStudySession = startStudySession;
 window.initDictionary = initDictionary;
+})();
 

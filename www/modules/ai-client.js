@@ -9,7 +9,8 @@
  * ============================================================================
  */
 
-export function getAPIKey() {
+(function () {
+function getAPIKey() {
   const customKey = localStorage.getItem('user_api_key');
   if (customKey && customKey.trim().length > 0) {
     return customKey.trim();
@@ -17,21 +18,21 @@ export function getAPIKey() {
   return '';
 }
 
-export function hasAPIKey() {
+function hasAPIKey() {
   return getAPIKey().length > 0;
 }
 
-export function requireAPIKey() {
+function requireAPIKey() {
   if (!hasAPIKey()) {
     throw new Error('API key required. Add your OpenRouter or Gemini key in settings.');
   }
 }
 
 // In-Memory cache for lightning-fast lookups (synchronized with persistent localStorage)
-export const analysisCache = {};
-export const songMeaningCache = {};
+const analysisCache = {};
+const songMeaningCache = {};
 
-export function initAnalysisCache() {
+function initAnalysisCache() {
   try {
     const CACHE_VERSION_KEY = 'ai_lyric_cache_version_new';
     const CURRENT_CACHE_VERSION = 'v2.4.2';
@@ -69,31 +70,55 @@ export function initAnalysisCache() {
   }
 }
 
-export function getCachedAnalysis(text) {
+function getCachedAnalysis(text) {
   if (analysisCache[text]) return analysisCache[text];
   try {
-    const val = localStorage.getItem('lyric_cache_' + text);
+    const key = 'lyric_cache_' + text;
+    const val = localStorage.getItem(key);
     if (val) {
       const parsed = JSON.parse(val);
-      analysisCache[text] = parsed;
-      return parsed;
+      if (parsed && typeof parsed === 'object' && parsed.translation && parsed.translation.trim().length > 0) {
+        analysisCache[text] = parsed;
+        return parsed;
+      }
+      localStorage.removeItem(key);
     }
-  } catch (e) {}
+  } catch (e) {
+    try { localStorage.removeItem('lyric_cache_' + text); } catch (_) {}
+  }
   return null;
 }
 
-export function setCachedAnalysis(text, data) {
+function setCachedAnalysis(text, data) {
   analysisCache[text] = data;
   try {
     localStorage.setItem('lyric_cache_' + text, JSON.stringify(data));
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('lyric_cache_')) {
+        keys.push(k);
+      }
+    }
+    if (keys.length > 200) {
+      for (let i = 0; i < keys.length - 200; i++) {
+        localStorage.removeItem(keys[i]);
+      }
+    }
   } catch (e) {}
 }
 
-export function getCachedSongMeaning(songTitle, artistName) {
-  const key = `song_meaning_${artistName}_${songTitle}`.toLowerCase();
+function buildSongMeaningKey(songTitle, artistName) {
+  return `song_meaning_${songTitle}_${artistName}`.toLowerCase().replace(/\s+/g, '_');
+}
+
+function getCachedSongMeaning(songTitle, artistName) {
+  const key = buildSongMeaningKey(songTitle, artistName);
+  const legacyKey = `song_meaning_${artistName}_${songTitle}`.toLowerCase();
   if (songMeaningCache[key]) return songMeaningCache[key];
+  if (songMeaningCache[legacyKey]) return songMeaningCache[legacyKey];
   try {
-    const val = localStorage.getItem(key);
+    const val = localStorage.getItem(key) || localStorage.getItem(legacyKey);
     if (val) {
       const parsed = JSON.parse(val);
       songMeaningCache[key] = parsed;
@@ -103,8 +128,8 @@ export function getCachedSongMeaning(songTitle, artistName) {
   return null;
 }
 
-export function setCachedSongMeaning(songTitle, artistName, data) {
-  const key = `song_meaning_${artistName}_${songTitle}`.toLowerCase();
+function setCachedSongMeaning(songTitle, artistName, data) {
+  const key = buildSongMeaningKey(songTitle, artistName);
   songMeaningCache[key] = data;
   try {
     localStorage.setItem(key, JSON.stringify(data));
@@ -113,6 +138,8 @@ export function setCachedSongMeaning(songTitle, artistName, data) {
 
 // Expose globally
 if (typeof window !== 'undefined') {
+  window.analysisCache = analysisCache;
+  window.songMeaningCache = songMeaningCache;
   window.getAPIKey = getAPIKey;
   window.hasAPIKey = hasAPIKey;
   window.requireAPIKey = requireAPIKey;
@@ -122,3 +149,4 @@ if (typeof window !== 'undefined') {
   window.getCachedSongMeaning = getCachedSongMeaning;
   window.setCachedSongMeaning = setCachedSongMeaning;
 }
+})();

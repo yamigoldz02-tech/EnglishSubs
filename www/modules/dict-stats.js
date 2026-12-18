@@ -8,6 +8,7 @@
  * ============================================================================
  */
 
+(function () {
 // Helper to get local date string YYYY-MM-DD
 function getLocalISODate(date) {
   const y = date.getFullYear();
@@ -22,7 +23,7 @@ function recordActivity(points = 1) {
     const today = getLocalISODate(new Date()); // "YYYY-MM-DD" in local time
     const activityStr = localStorage.getItem('dictionary_activity') || '{}';
     const activityObj = JSON.parse(activityStr);
-    activityObj[today] = (activityObj[today] || 0) + points;
+    activityObj[today] = Math.max(0, (activityObj[today] || 0) + points);
     localStorage.setItem('dictionary_activity', JSON.stringify(activityObj));
     renderHeatmap();
   } catch (e) {
@@ -178,16 +179,19 @@ function renderDictWeekChart() {
   header.appendChild(title);
   chartContainer.appendChild(header);
   
-  // Calculate counts for last 7 days
-  const now = Date.now();
+  // Calculate counts for last 7 local calendar days
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayMs = todayStart.getTime();
   const dayMs = 24 * 60 * 60 * 1000;
   const counts = Array(7).fill(0);
   const labels = [];
+  const dict = window.personalDictionary || [];
   for (let i = 6; i >= 0; i--) {
-    const dayStart = now - i * dayMs;
+    const dayStart = todayMs - i * dayMs;
     const dayEnd = dayStart + dayMs;
-    labels.push(new Date(dayStart).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-    counts[6 - i] = personalDictionary.filter(w => w.addedAt && w.addedAt >= dayStart && w.addedAt < dayEnd).length;
+    labels.push(new Date(dayStart).toLocaleDateString('ru-RU', { month: 'short', day: 'numeric' }));
+    counts[6 - i] = dict.filter(w => w.addedAt && w.addedAt >= dayStart && w.addedAt < dayEnd).length;
   }
   
   // Bars wrapper
@@ -230,3 +234,12 @@ function getDeclension(count, forms) {
   if (n1 === 1) return forms[0];
   return forms[2];
 }
+
+if (typeof window !== 'undefined') {
+  window.getLocalISODate = getLocalISODate;
+  window.recordActivity = recordActivity;
+  window.renderHeatmap = renderHeatmap;
+  window.getStreakWordForm = getStreakWordForm;
+  window.renderDictWeekChart = renderDictWeekChart;
+}
+})();

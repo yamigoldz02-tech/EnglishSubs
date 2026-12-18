@@ -143,31 +143,31 @@ function renderLyricsError(title, artist, errorMessage) {
     <div style="text-align: center; padding: 3rem 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; max-width: 550px; margin: 0 auto; animation: fadeIn 0.5s ease-out;">
       <div style="font-size: 3.5rem; filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.15));">🎵</div>
       <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-main); line-height: 1.3; margin: 0;">
-        Could not load lyrics for "${escapeHTML(title)}"
+        Не удалось загрузить текст песни «${escapeHTML(title)}»
       </h2>
       <p style="font-size: 0.88rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
-        Open music databases couldn't find lyrics for this track. But our AI is ready to translate and break down the title for you!
+        В открытых музыкальных базах не нашлось текста для этого трека. Но наш ИИ уже готов перевести и разобрать смысл названия!
       </p>
       
       <!-- Premium Glassmorphic AI Translation Card -->
       <div id="lyrics-error-title-analysis" style="width: 100%; padding: 20px; background: rgba(139, 92, 246, 0.04); border: 1px solid rgba(139, 92, 246, 0.15); border-radius: 16px; text-align: left; box-shadow: 0 8px 32px rgba(0,0,0,0.15); display: flex; flex-direction: column; gap: 12px; transition: all 0.3s; backdrop-filter: blur(10px);">
         <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #a78bfa; display: flex; align-items: center; gap: 8px; letter-spacing: 0.5px;">
-          <span>✦ AI AUTO-TRANSLATION OF TITLE</span>
+          <span>✦ ИИ-ПЕРЕВОД НАЗВАНИЯ</span>
           <span class="pulse-dot-violet" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #8b5cf6; box-shadow: 0 0 8px #8b5cf6; animation: pulse 1.5s infinite;"></span>
         </div>
         <div id="errorTitleAnalysisContent" style="font-size: 0.88rem; color: var(--text-sub); line-height: 1.6;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <div class="search-loading-spinner" style="position: static; display: inline-block; width: 14px; height: 14px; border-color: #8b5cf6; border-top-color: transparent;"></div>
-            <span>AI is translating the title and analyzing its deeper meaning...</span>
+            <span>ИИ переводит название и разбирает его смысл...</span>
           </div>
         </div>
       </div>
 
       <div style="width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 0.5rem; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 1.5rem;">
-        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-align: left;">Or paste the lyrics manually:</span>
-        <textarea id="manualLyricsArea" placeholder="Paste the song lyrics in English here..." rows="4"></textarea>
+        <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-align: left;">Или вставьте текст песни вручную:</span>
+        <textarea id="manualLyricsArea" placeholder="Вставьте текст песни на английском сюда..." rows="4"></textarea>
         <button id="submitManualLyricsBtn" style="background: var(--accent-spotify); color: #000000; font-weight: 700; border: none; padding: 10px 20px; border-radius: 20px; font-size: 0.85rem; cursor: pointer; transition: var(--transition-fast); display: flex; align-items: center; justify-content: center; gap: 8px;">
-          🚀 Start analyzing pasted lyrics
+          🚀 Разобрать вставленный текст
         </button>
       </div>
     </div>
@@ -193,34 +193,44 @@ function renderLyricsError(title, artist, errorMessage) {
             </strong>
           </div>
           <p style="margin: 0 0 12px 0; color: var(--text-main); font-size: 0.88rem; line-height: 1.55;">
-            ${escapeHTML(cached.songMeaning) || 'Translating track meaning...'}
+            ${escapeHTML(cached.songMeaning) || 'Переводим смысл трека...'}
           </p>
           ${cached.titleVocabulary && cached.titleVocabulary.length > 0 ? `
             <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 10px; margin-top: 8px;">
-              <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px;">Vocabulary from the title:</span>
+              <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px;">Слова из названия:</span>
               <div style="display: flex; flex-direction: column; gap: 8px;">
-                ${cached.titleVocabulary.map(item => {
-                  const escWord = item.word.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
-                  const escTrans = item.translation.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
-                  return `
+                ${cached.titleVocabulary.map(item => `
                     <div style="font-size: 0.82rem; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.03); border-radius: 8px;">
                       <div style="display: flex; justify-content: space-between; align-items: center;">
                         <div>
                           <code style="color: var(--accent-spotify); font-family: monospace; font-weight: 700; background: rgba(29, 185, 84, 0.08); padding: 2px 6px; border-radius: 4px; margin-right: 6px;">${escapeHTML(item.word)}</code>
                           <strong style="color: var(--text-main);">${escapeHTML(item.translation)}</strong>
                         </div>
-                        <button onclick="event.stopPropagation(); window.addWordToPersonalDictionary('${escWord}', '${escTrans}')" style="background: rgba(29, 185, 84, 0.08); border: 1px solid rgba(29, 185, 84, 0.2); color: var(--accent-spotify); border-radius: 20px; padding: 2px 8px; font-size: 0.65rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 2px; transition: all 0.2s;" onmouseover="this.style.background='rgba(29, 185, 84, 0.15)'" onmouseout="this.style.background='rgba(29, 185, 84, 0.08)'">
-                          <span>➕ Add to dictionary</span>
+                        <button type="button" data-lyrics-dict-add="1" data-word="${escapeHTML(item.word)}" data-trans="${escapeHTML(item.translation)}" style="background: rgba(29, 185, 84, 0.08); border: 1px solid rgba(29, 185, 84, 0.2); color: var(--accent-spotify); border-radius: 20px; padding: 2px 8px; font-size: 0.65rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 2px; transition: all 0.2s;" onmouseover="this.style.background='rgba(29, 185, 84, 0.15)'" onmouseout="this.style.background='rgba(29, 185, 84, 0.08)'">
+                          <span>➕ В словарь</span>
                         </button>
                       </div>
                       <div style="color: var(--text-sub); font-size: 0.78rem;">${escapeHTML(item.context)}</div>
                     </div>
-                  `;
-                }).join('')}
+                  `).join('')}
               </div>
             </div>
           ` : ''}
         `;
+        if (analysisBox.dataset.dictDelegated !== '1') {
+          analysisBox.dataset.dictDelegated = '1';
+          analysisBox.addEventListener('click', (ev) => {
+            const target = ev.target instanceof Element ? ev.target : null;
+            const addBtn = target ? target.closest('[data-lyrics-dict-add]') : null;
+            if (!addBtn) return;
+            ev.stopPropagation();
+            const w = addBtn.getAttribute('data-word') || '';
+            const t = addBtn.getAttribute('data-trans') || '';
+            if (w && typeof window.addWordToPersonalDictionary === 'function') {
+              window.addWordToPersonalDictionary(w, t);
+            }
+          });
+        }
       }
     } catch (e) {
       console.error("[Lyrics Error AI Callback] Failed to fetch song title meaning:", e);
@@ -250,7 +260,7 @@ function renderLyricsError(title, artist, errorMessage) {
       
       const stanzas = segmentLyricsIntoStanzas(customText);
       if (stanzas.length === 0) {
-        alert("Please enter the song lyrics.");
+        if (typeof showToast === 'function') showToast("Пожалуйста, введите текст песни.", 'error');
         return;
       }
       
@@ -354,7 +364,7 @@ function renderDashboardFavorites() {
   if (!favoriteSongs || favoriteSongs.length === 0) {
     container.innerHTML = `
       <div style="text-align: center; padding: 1.5rem 0; color: var(--text-muted); font-size: 0.85rem; font-style: italic;">
-        You don't have any favorite songs yet. Add a song to favorites by clicking the heart ❤️ in the player header!
+        У вас пока нет избранных песен. Нажмите сердечко ❤️ в шапке плеера, чтобы добавить трек!
       </div>
     `;
     return;
@@ -373,8 +383,8 @@ function renderDashboardFavorites() {
         <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
       </div>
       <div class="dash-song-meta">
-        <div class="dash-song-title">${song.title}</div>
-        <div class="dash-song-artist">${song.artist}</div>
+        <div class="dash-song-title">${escapeHTML(song.title)}</div>
+        <div class="dash-song-artist">${escapeHTML(song.artist)}</div>
       </div>
       <div class="dash-song-play-btn">▶</div>
     `;
@@ -397,23 +407,23 @@ function renderWelcomeHub() {
   lyricsBoard.innerHTML = `
     <div class="welcome-hub" style="text-align: center; padding: 4rem 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; max-width: 650px; margin: 0 auto; min-height: 50vh; animation: fadeIn 0.8s ease-out;">
       <div style="background: var(--accent-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 2.8rem; font-weight: 800; line-height: 1.2; letter-spacing: -1px; text-shadow: var(--accent-glow);">
-        Learn English with your favorite songs 🎵
+        Учите английский по любимым песням 🎵
       </div>
       
       <p style="font-size: 1.1rem; color: var(--text-sub); line-height: 1.6; max-width: 480px; margin: 0;">
-        Interactive English trainer. Stanza translations, grammar breakdowns, and contextual word definitions — all while reading lyrics.
+        Интерактивный тренажёр: построчный перевод, разбор грамматики и контекстный словарь прямо во время прослушивания.
       </p>
 
       <!-- Big Interactive Glow Input Trigger -->
       <div style="width: 100%; max-width: 440px; position: relative;" onclick="document.getElementById('songSearchInput').focus()">
         <div style="background: var(--bg-card); border: 2px solid var(--border-glass); padding: 16px 20px; border-radius: 30px; display: flex; align-items: center; gap: 12px; cursor: text; box-shadow: 0 8px 32px rgba(0,0,0,0.2); transition: all 0.3s; text-align: left;" onmouseover="this.style.borderColor='var(--accent-spotify)'; this.style.boxShadow='var(--accent-glow)';" onmouseout="this.style.borderColor='var(--border-glass)'; this.style.boxShadow='none';">
           <span style="font-size: 1.3rem;">🔍</span>
-          <span style="color: var(--text-sub); font-size: 1rem;">Type a song name or artist...</span>
+          <span style="color: var(--text-sub); font-size: 1rem;">Введите название песни или исполнителя...</span>
         </div>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 1rem; width: 100%; max-width: 440px; margin-top: 1rem;">
-        <div style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-sub); margin-bottom: 0.2rem;">Popular Breakdowns:</div>
+        <div style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-sub); margin-bottom: 0.2rem;">Популярные разборы:</div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem;">
           <button onclick="window.selectRecommended('scorpions')" class="recommended-btn" style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; transition: all 0.3s; outline: none;" onmouseover="this.style.borderColor='var(--accent-spotify)'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='var(--border-glass)'; this.style.transform='translateY(0)';">
             <div style="width: 32px; height: 32px; background: rgba(29, 185, 84, 0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--accent-spotify); font-size: 0.85rem;">SC</div>
@@ -423,11 +433,11 @@ function renderWelcomeHub() {
             </div>
           </button>
           
-          <button onclick="window.selectRecommended('deftones')" class="recommended-btn" style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; transition: all 0.3s; outline: none;" onmouseover="this.style.borderColor='var(--accent-spotify)'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='var(--border-glass)'; this.style.transform='translateY(0)';">
-            <div style="width: 32px; height: 32px; background: rgba(29, 185, 84, 0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--accent-spotify); font-size: 0.85rem;">DE</div>
+          <button onclick="window.selectRecommended('rhcp')" class="recommended-btn" style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; transition: all 0.3s; outline: none;" onmouseover="this.style.borderColor='var(--accent-spotify)'; this.style.transform='translateY(-2px)';" onmouseout="this.style.borderColor='var(--border-glass)'; this.style.transform='translateY(0)';">
+            <div style="width: 32px; height: 32px; background: rgba(29, 185, 84, 0.15); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--accent-spotify); font-size: 0.85rem;">RH</div>
             <div>
-              <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-main);">Change</div>
-              <div style="font-size: 0.75rem; color: var(--text-sub);">Deftones</div>
+              <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-main);">Californication</div>
+              <div style="font-size: 0.75rem; color: var(--text-sub);">Red Hot Chili Peppers</div>
             </div>
           </button>
         </div>
@@ -443,7 +453,7 @@ window.selectRecommended = (songId) => {
     const searchInput = document.getElementById('songSearchInput');
     if (searchInput) {
       searchInput.value = `${song.artist} — ${song.title}`;
-      const clearBtn = document.getElementById('searchClearBtn');
+      const clearBtn = document.getElementById('clearSearchBtn');
       if (clearBtn) clearBtn.style.display = 'block';
     }
     currentSongKey = songId;
@@ -509,7 +519,7 @@ function speakText(text) {
       setTimeout(() => speakBtn.style.transform = 'scale(1)', 400);
     }
   } else {
-    alert("Unfortunately, your browser does not support speech synthesis.");
+    if (typeof showToast === 'function') showToast("К сожалению, ваш браузер не поддерживает озвучивание текста.", 'info');
   }
 }
 
@@ -582,7 +592,7 @@ async function askAICustomQuestion(questionText) {
       headers: {
         "Authorization": `Bearer ${currentApiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "http://localhost:63079",
+        "HTTP-Referer": (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://localhost',
         "X-Title": "AI Lyric Trainer"
       },
       body: JSON.stringify({
@@ -600,8 +610,8 @@ async function askAICustomQuestion(questionText) {
     const data = await response.json();
     return data.choices?.[0]?.message?.content;
   } else {
-    // Default Google Gemini 2.0 Flash API
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${currentApiKey}`;
+    // Default Google Gemini 2.5 Flash API
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
     
     const requestBody = {
       contents: [
@@ -624,7 +634,8 @@ async function askAICustomQuestion(questionText) {
     const response = await fetch(url, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "x-goog-api-key": currentApiKey
       },
       body: JSON.stringify(requestBody)
     });
@@ -668,7 +679,7 @@ function initCustomChat() {
       if (response) {
         chatResponse.textContent = response.trim();
       } else {
-        chatResponse.textContent = 'Error: Получен пустой ответ от ИИ-преподавателя.';
+        chatResponse.textContent = 'Ошибка: получен пустой ответ от ИИ-преподавателя.';
       }
     } catch (error) {
       chatResponse.textContent = 'Не удалось получить ответ от ИИ. Пожалуйста, попробуйте еще раз.';
@@ -687,6 +698,76 @@ function initCustomChat() {
 // --- Mobile Back Button Support for Modals ---
 // @AI-SECTION: MOBILE_BACK_BUTTON_MODALS
 (function initModalHistoryAPI() {
+  function closeTopmostModal(fromPopstate = false) {
+    const notebookModal = document.getElementById('notebookModal');
+    if (notebookModal && (notebookModal.classList.contains('is-open') || (notebookModal.style.display && notebookModal.style.display !== 'none'))) {
+      if (typeof window.closeNotebook === 'function') {
+        window.closeNotebook();
+        return true;
+      }
+    }
+
+    const modalPriority = [
+      'customDialogModal',
+      'linkDeviceModal',
+      'addWordModal',
+      'addPhraseModal',
+      'editWordModal',
+      'manageFoldersModal',
+      'irregularVerbsModal',
+      'roleplayModal',
+      'trainingModal',
+      'settingsModal',
+      'editLyricsModal',
+      'artistSongsModal',
+      'gamificationModal',
+      'rulesModal',
+      'dictionaryModal',
+      'videoCourseModal'
+    ];
+
+    for (const id of modalPriority) {
+      const el = document.getElementById(id);
+      if (el && el.style.display !== 'none' && el.style.display !== '') {
+        // If video course modal is minimized as a floating player, skip it from modal stack closure
+        if (id === 'videoCourseModal' && el.classList.contains('video-modal-minimized')) {
+          continue;
+        }
+        if (id === 'customDialogModal') {
+          const cancelBtn = document.getElementById('customDialogCancelBtn');
+          const okBtn = document.getElementById('customDialogOkBtn');
+          if (cancelBtn && cancelBtn.style.display !== 'none') cancelBtn.click();
+          else if (okBtn) okBtn.click();
+          else el.style.display = 'none';
+          return true;
+        }
+        if (id === 'irregularVerbsModal' && typeof window.handleIrregularVerbsBack === 'function') {
+          const res = window.handleIrregularVerbsBack();
+          if (res === 'substep' && fromPopstate && window.history && typeof window.history.pushState === 'function') {
+            window.history.pushState({ modalOpen: true, modalId: 'irregularVerbsModal' }, '');
+          }
+          return true;
+        }
+        if (id === 'linkDeviceModal' && typeof window.closeLinkDeviceModal === 'function') {
+          window.closeLinkDeviceModal();
+          return true;
+        }
+        const closeBtn = el.querySelector('#closeAddWordBtn, #closeAddPhraseBtn, #closeDictionaryBtn, #closeTrainingModalBtn, #closeRoleplayModalBtn, #closeSettingsBtn, #closeGamificationBtn, #closeRulesBtn, #closeIrregularVerbsBtn, #closeVideoCourseModalBtn, #closeEditWordModalBtn, #linkDeviceCloseBtn, .modal-close-btn');
+        if (closeBtn) {
+          closeBtn.click();
+        } else if (typeof window.closeModalEl === 'function') {
+          window.closeModalEl(el);
+        } else {
+          el.style.display = 'none';
+        }
+        return true; // CLOSED EXACTLY ONE TOPMOST MODAL, STOP!
+      }
+    }
+
+    return false;
+  }
+  window.closeTopmostModal = closeTopmostModal;
+
   document.addEventListener('DOMContentLoaded', () => {
     const isMobileApp = !!window.Capacitor || !!window.Cordova || window.location.protocol === 'file:';
     if (isMobileApp) {
@@ -696,64 +777,16 @@ function initCustomChat() {
 
     let programmaticBacks = 0;
 
-    function closeTopmostModal() {
-      const notebookModal = document.getElementById('notebookModal');
-      if (notebookModal && (notebookModal.classList.contains('is-open') || (notebookModal.style.display && notebookModal.style.display !== 'none'))) {
-        if (typeof window.closeNotebook === 'function') {
-          window.closeNotebook();
-          return true;
-        }
-      }
-
-      const modalPriority = [
-        'addWordModal',
-        'addPhraseModal',
-        'wordEditModal',
-        'trainingModal',
-        'roleplayModal',
-        'manageFoldersModal',
-        'settingsModal',
-        'editLyricsModal',
-        'artistSongsModal',
-        'gamificationModal',
-        'rulesModal',
-        'dictionaryModal',
-        'videoCourseModal'
-      ];
-
-      for (const id of modalPriority) {
-        const el = document.getElementById(id);
-        if (el && el.style.display !== 'none' && el.style.display !== '') {
-          // If video course modal is minimized as a floating player, skip it from modal stack closure
-          if (id === 'videoCourseModal' && el.classList.contains('video-modal-minimized')) {
-            continue;
-          }
-          const closeBtn = el.querySelector('#closeAddWordBtn, #closeAddPhraseBtn, #closeDictionaryBtn, #closeTrainingModalBtn, #closeRoleplayModalBtn, #closeSettingsBtn, #closeGamificationBtn, #closeRulesBtn, #closeVideoCourseModalBtn, .modal-close-btn');
-          if (closeBtn) {
-            closeBtn.click();
-          } else if (typeof window.closeModalEl === 'function') {
-            window.closeModalEl(el);
-          } else {
-            el.style.display = 'none';
-          }
-          return true; // CLOSED EXACTLY ONE TOPMOST MODAL, STOP!
-        }
-      }
-
-      return false;
-    }
-    window.closeTopmostModal = closeTopmostModal;
-
     window.addEventListener('popstate', (e) => {
       if (programmaticBacks > 0) {
         programmaticBacks--;
         return;
       }
-      closeTopmostModal();
+      closeTopmostModal(true);
     });
 
     // Only observe top-level modals for History API (sub-modals like addWordModal do not pollute history stack)
-    const topLevelModalIds = new Set(['dictionaryModal', 'settingsModal', 'gamificationModal', 'rulesModal']);
+    const topLevelModalIds = new Set(['dictionaryModal', 'irregularVerbsModal', 'settingsModal', 'gamificationModal', 'rulesModal']);
 
     const modalObserver = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {

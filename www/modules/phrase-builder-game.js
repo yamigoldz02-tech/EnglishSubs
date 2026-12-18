@@ -8,6 +8,7 @@
  * @AI-SECTION: PHRASE_BUILDER_GAME
  */
 
+(function () {
 const LOADING_PHRASE_FALLBACK = {
   text: "Listening to the wind of change",
   translation: "Вслушиваясь в ветер перемен"
@@ -290,7 +291,7 @@ function initPhraseBuilder(originalText, translation, highlightedHTML = null, op
         buildZone.classList.add('error-glow');
         if (feedbackMsg) {
           const correctAnswer = targetWords.join(' ');
-          feedbackMsg.innerHTML = `❌ Неправильно. Попробуйте другой порядок!<br><span style="display:inline-block; margin-top:0.4rem; font-size:0.9rem; opacity:0.85; color:var(--text-main);">Правильный ответ: <strong style="color:var(--accent-spotify); text-shadow:0 0 8px rgba(29,185,84,0.15);">${correctAnswer}</strong></span>`;
+          feedbackMsg.innerHTML = `❌ Неправильно. Попробуйте другой порядок!<br><span style="display:inline-block; margin-top:0.4rem; font-size:0.9rem; opacity:0.85; color:var(--text-main);">Правильный ответ: <strong style="color:var(--accent-spotify); text-shadow:0 0 8px rgba(29,185,84,0.15);">${escapeHtml(correctAnswer)}</strong></span>`;
           feedbackMsg.style.color = "#ef4444";
         }
       }
@@ -303,8 +304,6 @@ function initPhraseBuilder(originalText, translation, highlightedHTML = null, op
  * @param {string} songKey 
  */
 function generateRandomPhraseGame(songKey) {
-  if (typeof window.hasAPIKey === 'function' && !window.hasAPIKey()) return;
-  
   const songsData = window.songsData || {};
   const analysisCache = window.analysisCache || {};
   const currentActivePhraseText = window.currentActivePhraseText || '';
@@ -334,9 +333,9 @@ function generateRandomPhraseGame(songKey) {
           highlightedHTML = stanzaData.lines.map((lineObj) => {
             const isTarget = lineObj.english.trim().toLowerCase() === engLine.toLowerCase();
             if (isTarget) {
-              return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${lineObj.russian}</div>`;
+              return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${escapeHtml(lineObj.russian)}</div>`;
             }
-            return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${lineObj.russian}</div>`;
+            return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${escapeHtml(lineObj.russian)}</div>`;
           }).join('');
         } else {
           const fallbackRussianLines = translationText.split('\n').map(x => x.trim()).filter(x => x.length > 0);
@@ -345,12 +344,12 @@ function generateRandomPhraseGame(songKey) {
           if (fallbackRussianLines.length > 0) {
             highlightedHTML = fallbackRussianLines.map((part, pIdx) => {
               if (pIdx === targetPartIdx) {
-                return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${part}</div>`;
+                return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${escapeHtml(part)}</div>`;
               }
-              return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${part}</div>`;
+              return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${escapeHtml(part)}</div>`;
             }).join('');
           } else {
-            highlightedHTML = `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px;">${translationText}</div>`;
+            highlightedHTML = `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px;">${escapeHtml(translationText)}</div>`;
           }
         }
 
@@ -372,7 +371,7 @@ function generateRandomPhraseGame(songKey) {
   } else if (pool.length > 0) {
     selected = pool[Math.floor(Math.random() * pool.length)];
   } else {
-    selected = { text: "No valid lines", translation: "" };
+    return;
   }
 
   initPhraseBuilder(selected.text, selected.translation, selected.highlightedHTML);
@@ -397,21 +396,21 @@ function generateRandomPhraseGame(songKey) {
           highlightedHTML = aiData.lines.map((lineObj) => {
             const isTarget = lineObj.english.trim().toLowerCase() === activeEngLine.toLowerCase();
             if (isTarget) {
-              return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${lineObj.russian}</div>`;
+              return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${escapeHtml(lineObj.russian)}</div>`;
             }
-            return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${lineObj.russian}</div>`;
+            return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${escapeHtml(lineObj.russian)}</div>`;
           }).join('');
         } else {
           const fallbackRussianLines = (aiData.translation || "").split('\n').map(x => x.trim()).filter(x => x.length > 0);
           if (fallbackRussianLines.length > 0) {
             highlightedHTML = fallbackRussianLines.map((part, pIdx) => {
               if (pIdx === 0) {
-                return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${part}</div>`;
+                return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${escapeHtml(part)}</div>`;
               }
-              return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${part}</div>`;
+              return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${escapeHtml(part)}</div>`;
             }).join('');
           } else {
-            highlightedHTML = `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px;">${aiData.translation}</div>`;
+            highlightedHTML = `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px;">${escapeHtml(aiData.translation)}</div>`;
           }
         }
 
@@ -435,3 +434,4 @@ window.showPhraseGameWhileLyricsLoading = showPhraseGameWhileLyricsLoading;
 window.mountSidebarLoadingPhraseGame = mountSidebarLoadingPhraseGame;
 window.initPhraseBuilder = initPhraseBuilder;
 window.generateRandomPhraseGame = generateRandomPhraseGame;
+})();

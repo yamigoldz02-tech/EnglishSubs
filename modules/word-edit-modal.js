@@ -1,7 +1,18 @@
 // @ts-check
 // @AI-SECTION: WORD_EDIT_MODAL
 /// <reference path="./types.js" />
-export function openEditWordModal(w, onSaveSuccess) {
+(function () {
+function escapeHTML(str) {
+  if (typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function openEditWordModal(w, onSaveSuccess) {
   const editModal     = document.getElementById('editWordModal');
   const closeEditBtn  = document.getElementById('closeEditWordModalBtn');
   const engInput      = document.getElementById('editWordEngInput');
@@ -43,7 +54,6 @@ export function openEditWordModal(w, onSaveSuccess) {
         const allSel = catCont.querySelectorAll('.mcat-pill.selected');
         if (isOn && allSel.length <= 1) return;
         pill.classList.toggle('selected', !isOn);
-        applyStyle(!isOn);
       });
       catCont.appendChild(pill);
     });
@@ -134,7 +144,9 @@ export function openEditWordModal(w, onSaveSuccess) {
         : confirm(`Удалить «${activeWord}» из словаря?`);
       if (!confirmed) return;
 
-      personalDictionary = personalDictionary.filter(item => item.word.toLowerCase() !== activeWord.toLowerCase());
+      const nextDict = (window.personalDictionary || []).filter(item => item.word.toLowerCase() !== activeWord.toLowerCase());
+      window.personalDictionary = nextDict;
+      if (window.AppStore) window.AppStore.personalDictionary = nextDict;
       saveDictionaryToStorage();
 
       if (window.sessionQueue && Array.isArray(window.sessionQueue)) {
@@ -222,3 +234,4 @@ export function openEditWordModal(w, onSaveSuccess) {
 
 // Backward compatibility
 window.openEditWordModal = openEditWordModal;
+})();

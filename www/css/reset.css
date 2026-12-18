@@ -25,7 +25,7 @@ body.modal-open {
 
 body.modal-open .main-container,
 body.modal-open .bento-grid,
-body.modal-open .navbar,
+body.modal-open .navbar:not(.nav-menu-open),
 body.modal-open .hero-section {
   pointer-events: none !important;
   user-select: none !important;

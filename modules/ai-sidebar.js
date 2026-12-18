@@ -9,6 +9,7 @@
  * ============================================================================
  */
 
+(function () {
 function escapeHTML(str) {
   if (typeof str !== 'string') return '';
   return str
@@ -34,8 +35,6 @@ function renderSongMeaningSidebar(songTitle, artistName, data) {
       </div>
       <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.5rem;">
         ${data.titleVocabulary.map(item => {
-          const escWord = item.word.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
-          const escTrans = item.translation.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
           return `
             <div style="padding: 10px 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; display: flex; flex-direction: column; gap: 6px;">
               <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -44,7 +43,7 @@ function renderSongMeaningSidebar(songTitle, artistName, data) {
               </div>
               <p style="margin: 0; font-size: 0.75rem; color: var(--text-sub); line-height: 1.4;">${escapeHTML(item.context)}</p>
               <div style="display: flex; justify-content: flex-end; margin-top: 2px;">
-                <button onclick="event.stopPropagation(); window.addWordToPersonalDictionary('${escWord}', '${escTrans}')" style="background: rgba(29, 185, 84, 0.08); border: 1px solid rgba(29, 185, 84, 0.2); color: var(--accent-spotify); border-radius: 20px; padding: 4px 10px; font-size: 0.7rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.2s;" onmouseover="this.style.background='rgba(29, 185, 84, 0.15)'" onmouseout="this.style.background='rgba(29, 185, 84, 0.08)'">
+                <button type="button" data-ai-action="add-dict" data-ai-word="${escapeHTML(item.word)}" data-ai-trans="${escapeHTML(item.translation)}" style="background: rgba(29, 185, 84, 0.08); border: 1px solid rgba(29, 185, 84, 0.2); color: var(--accent-spotify); border-radius: 20px; padding: 4px 10px; font-size: 0.7rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.2s;" onmouseover="this.style.background='rgba(29, 185, 84, 0.15)'" onmouseout="this.style.background='rgba(29, 185, 84, 0.08)'">
                   <span>➕ В словарь</span>
                 </button>
               </div>
@@ -194,9 +193,6 @@ function renderSidebarData(originalText, data, isFallback = false) {
         ? 'color: #1db954; background: rgba(29, 185, 84, 0.15); border: 1px solid rgba(29, 185, 84, 0.3);'
         : 'color: var(--accent-spotify); background: rgba(29, 185, 84, 0.1); border: 1px solid rgba(29, 185, 84, 0.2);';
 
-      const escWord = item.word.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
-      const escTrans = item.translation.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
-
       return `
         <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.03); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
@@ -204,7 +200,7 @@ function renderSidebarData(originalText, data, isFallback = false) {
               <span style="font-weight: 800; color: var(--text-main); font-size: 0.95rem;">${escapeHTML(item.word)}</span>
               <span style="color: #a78bfa; font-weight: 700; font-size: 0.82rem; text-transform: uppercase;">— ${escapeHTML(item.translation)}</span>
             </div>
-            <button onclick="event.stopPropagation(); window.toggleDictionaryItem(this, '${escWord}', '${escTrans}', 'Из песен', 'word')" class="premium-micro-btn" style="${btnStyle} font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; cursor: pointer; transition: all 0.2s; white-space: nowrap; outline: none;">
+            <button type="button" data-ai-action="toggle-dict" data-ai-type="word" data-ai-word="${escapeHTML(item.word)}" data-ai-trans="${escapeHTML(item.translation)}" class="premium-micro-btn" style="${btnStyle} font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; cursor: pointer; transition: all 0.2s; white-space: nowrap; outline: none;">
               ${btnText}
             </button>
           </div>
@@ -249,9 +245,6 @@ function renderSidebarData(originalText, data, isFallback = false) {
         ? 'color: #1db954; background: rgba(29, 185, 84, 0.15); border: 1px solid rgba(29, 185, 84, 0.3);'
         : 'color: var(--accent-spotify); background: rgba(29, 185, 84, 0.1); border: 1px solid rgba(29, 185, 84, 0.2);';
 
-      const escWord = phraseText.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
-      const escTrans = item.translation.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
-
       return `
         <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.03); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
@@ -259,7 +252,7 @@ function renderSidebarData(originalText, data, isFallback = false) {
               <span style="font-weight: 800; color: var(--text-main); font-size: 0.95rem;">${escapeHTML(phraseText)}</span>
               <span style="color: #34d399; font-weight: 700; font-size: 0.82rem; text-transform: uppercase;">— ${escapeHTML(item.translation)}</span>
             </div>
-            <button onclick="window.toggleDictionaryItem(this, '${escWord}', '${escTrans}', 'Из песен', 'phrase')" class="premium-micro-btn" style="${btnStyle} font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; cursor: pointer; transition: all 0.2s; white-space: nowrap; outline: none;">
+            <button type="button" data-ai-action="toggle-dict" data-ai-type="phrase" data-ai-word="${escapeHTML(phraseText)}" data-ai-trans="${escapeHTML(item.translation)}" class="premium-micro-btn" style="${btnStyle} font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; cursor: pointer; transition: all 0.2s; white-space: nowrap; outline: none;">
               ${btnText}
             </button>
           </div>
@@ -365,11 +358,12 @@ function renderSidebarData(originalText, data, isFallback = false) {
     });
     retranslateBtn.addEventListener('click', async () => {
       // Clear in-memory and persistent local cache for this specific stanza
+      const prevData = analysisCache[originalText];
+      const cachedTranslation = prevData?.translation || activeLineData?.translation || 'Загрузка перевода…';
       delete analysisCache[originalText];
       localStorage.removeItem('lyric_cache_' + originalText);
       
       const contentContainer = sidebarPanel.querySelector('.sidebar-content');
-      const cachedTranslation = analysisCache[originalText]?.translation || activeLineData?.translation || 'Загрузка перевода…';
       mountSidebarLoadingPhraseGame(contentContainer, originalText, cachedTranslation);
       
       try {
@@ -387,7 +381,16 @@ function renderSidebarData(originalText, data, isFallback = false) {
         renderSidebarData(originalText, aiData);
       } catch (err) {
         console.error("Retranslate failed:", err);
-        alert("Не удалось перевести заново: " + err.message);
+        if (prevData) {
+          analysisCache[originalText] = prevData;
+          setCachedAnalysis(originalText, prevData);
+          renderSidebarData(originalText, prevData);
+        } else if (contentContainer) {
+          contentContainer.innerHTML = `<div class="analysis-card" style="text-align:center; padding: 2rem; color: #f87171;">Не удалось перевести заново: ${escapeHTML(err?.message || 'Ошибка сети или API')}</div>`;
+        }
+        if (typeof window.showToast === 'function') {
+          window.showToast('Не удалось перевести заново: ' + (err?.message || 'ошибка'), 'error');
+        }
       }
     });
   }
@@ -409,9 +412,9 @@ function renderSidebarData(originalText, data, isFallback = false) {
       highlightedHTML = data.lines.map((lineObj) => {
         const isTarget = lineObj.english.trim().toLowerCase() === activeEngLine.toLowerCase();
         if (isTarget) {
-          return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${lineObj.russian}</div>`;
+          return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${escapeHTML(lineObj.russian)}</div>`;
         }
-        return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${lineObj.russian}</div>`;
+        return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${escapeHTML(lineObj.russian)}</div>`;
       }).join('');
     } else {
       // Legacy Fallback Split by Newline
@@ -421,12 +424,12 @@ function renderSidebarData(originalText, data, isFallback = false) {
       if (fallbackRussianLines.length > 0) {
         highlightedHTML = fallbackRussianLines.map((part, pIdx) => {
           if (pIdx === targetPartIdx) {
-            return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${part}</div>`;
+            return `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; display: block; margin: 2px 0;">${escapeHTML(part)}</div>`;
           }
-          return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${part}</div>`;
+          return `<div style="opacity: 0.4; display: block; margin: 2px 0;">${escapeHTML(part)}</div>`;
         }).join('');
       } else {
-        highlightedHTML = `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px;">${translationText}</div>`;
+        highlightedHTML = `<div style="color: var(--accent-spotify); font-weight: 700; text-decoration: underline; text-underline-offset: 4px;">${escapeHTML(translationText)}</div>`;
       }
     }
 
@@ -443,3 +446,22 @@ if (typeof window !== 'undefined') {
   window.renderSongMeaningSidebar = renderSongMeaningSidebar;
   window.renderSidebarData = renderSidebarData;
 }
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    const btn = target ? target.closest('#sidebarPanel [data-ai-action]') : null;
+    if (!btn) return;
+    e.stopPropagation();
+    const action = btn.getAttribute('data-ai-action');
+    const word = btn.getAttribute('data-ai-word') || '';
+    const trans = btn.getAttribute('data-ai-trans') || '';
+    if (action === 'add-dict' && typeof window.addWordToPersonalDictionary === 'function') {
+      window.addWordToPersonalDictionary(word, trans);
+    } else if (action === 'toggle-dict' && typeof window.toggleDictionaryItem === 'function') {
+      const type = btn.getAttribute('data-ai-type') || 'word';
+      window.toggleDictionaryItem(btn, word, trans, 'Из песен', type);
+    }
+  });
+}
+})();

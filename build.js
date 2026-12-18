@@ -20,8 +20,8 @@ function copyRecursiveSync(src, dest) {
       fs.mkdirSync(dest, { recursive: true });
     }
     fs.readdirSync(src).forEach((childItemName) => {
-      // Skip node_modules, android, ios, .git, www, .agents, scratch
-      if (['node_modules', 'android', 'ios', '.git', 'www', '.agents', '.gemini'].includes(childItemName)) {
+      // Skip non-runtime dev files, build artifacts, raw datasets, and VCS/tooling directories
+      if (['node_modules', 'android', 'ios', '.git', '.github', '.vscode', '.cursor', '.cursorrules', '.windsurfrules', '.editorconfig', '.gitattributes', '.gitignore', 'www', '.agents', '.gemini', 'docs', 'playwright-report', 'test-results', 'textures', 'verify.js', 'start_server.bat', 'package.json', 'package-lock.json', 'build.js', 'README.md', 'Баня.csv'].includes(childItemName)) {
         return;
       }
       copyRecursiveSync(path.join(src, childItemName), path.join(dest, childItemName));

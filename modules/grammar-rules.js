@@ -11,9 +11,14 @@
 // --- ЛОГИКА СПРАВОЧНИКА ПРАВИЛ ---
 // ========================================================
 
+(function () {
 let grammarRules = [];
+let _rulesLoaded = false;
+let _rulesUIBound = false;
 
 function initGrammarRules() {
+  if (_rulesLoaded) return;
+  _rulesLoaded = true;
   try {
     const saved = localStorage.getItem('grammar_rules');
     if (saved) {
@@ -48,6 +53,7 @@ function saveGrammarRules() {
 }
 
 function setupRulesUI() {
+  if (_rulesUIBound) return;
   let activeEditingRuleId = null;
 
   const openRulesBtn = document.getElementById('openRulesBtn');
@@ -64,6 +70,14 @@ function setupRulesUI() {
   const rulesSearchInput = document.getElementById('rulesSearchInput');
 
   if (!openRulesBtn || !rulesModal) return;
+  _rulesUIBound = true;
+
+  const setSaveRuleBtnText = (txt) => {
+    if (!saveRuleBtn) return;
+    const span = saveRuleBtn.querySelector('span');
+    if (span) span.textContent = txt;
+    else saveRuleBtn.textContent = txt;
+  };
 
   // Open modal
   openRulesBtn.addEventListener('click', () => {
@@ -115,8 +129,8 @@ function setupRulesUI() {
       activeEditingRuleId = null;
       if (ruleTitleInput) ruleTitleInput.value = '';
       if (ruleContentInput) ruleContentInput.value = '';
-      rulesTabAdd.innerHTML = '➕ Add Rule';
-      if (saveRuleBtn) saveRuleBtn.textContent = 'Save Rule';
+      rulesTabAdd.innerHTML = '➕ Добавить правило';
+      setSaveRuleBtnText('Сохранить правило');
       switchRulesTab('add');
     });
   }
@@ -138,11 +152,9 @@ function setupRulesUI() {
         rulesTabAdd.classList.remove('active');
         rulesTabAdd.style.color = 'var(--text-sub)';
         rulesTabAdd.style.borderBottomColor = 'transparent';
-        rulesTabAdd.innerHTML = '➕ Add Rule';
+        rulesTabAdd.innerHTML = '➕ Добавить правило';
       }
-      if (saveRuleBtn) {
-        saveRuleBtn.textContent = 'Save Rule';
-      }
+      setSaveRuleBtnText('Сохранить правило');
       if (rulesSearchContainer) rulesSearchContainer.style.display = 'flex';
       if (rulesSearchInput) rulesSearchInput.value = '';
       if (rulesListContainer) rulesListContainer.style.display = 'flex';
@@ -173,7 +185,8 @@ function setupRulesUI() {
       const content = ruleContentInput.value.trim();
 
       if (!title || !content) {
-        alert("Please fill in both fields: rule title and content!");
+        if (window.showToast) window.showToast("Заполните оба поля: заголовок и текст правила!", 'error');
+        else alert("Please fill in both fields: rule title and content!");
         return;
       }
 
@@ -210,14 +223,14 @@ function setupRulesUI() {
       }
 
       // Briefly animate button to success state
-      const origText = isEditing ? 'Save Changes' : 'Save Rule';
+      const origText = isEditing ? 'Сохранить изменения' : 'Сохранить правило';
       const origBg = saveRuleBtn.style.background;
-      saveRuleBtn.textContent = isEditing ? `✓ Changes saved!` : `✓ Rule saved!`;
+      setSaveRuleBtnText(isEditing ? `✓ Изменения сохранены!` : `✓ Правило сохранено!`);
       saveRuleBtn.style.background = 'linear-gradient(135deg, #1db954, #16a34a)';
       saveRuleBtn.disabled = true;
 
       setTimeout(() => {
-        saveRuleBtn.textContent = origText;
+        setSaveRuleBtnText(origText);
         saveRuleBtn.style.background = origBg;
         saveRuleBtn.disabled = false;
         // Go back to list tab
@@ -323,11 +336,9 @@ function setupRulesUI() {
           if (ruleContentInput) ruleContentInput.value = rule.content;
           
           if (rulesTabAdd) {
-            rulesTabAdd.innerHTML = '✏️ Editing';
+            rulesTabAdd.innerHTML = '✏️ Редактирование';
           }
-          if (saveRuleBtn) {
-            saveRuleBtn.textContent = 'Save Changes';
-          }
+          setSaveRuleBtnText('Сохранить изменения');
           
           switchRulesTab('add');
         });
@@ -335,9 +346,11 @@ function setupRulesUI() {
 
       // Delete rule click
       const deleteBtn = item.querySelector('.rules-delete-btn');
-      deleteBtn.addEventListener('click', (e) => {
+      deleteBtn.addEventListener('click', async (e) => {
         e.stopPropagation(); // prevent accordion toggle
-        const confirmDelete = confirm(`Are you sure you want to delete the rule "${rule.title}"?`);
+        const confirmDelete = window.showCustomConfirm
+          ? await window.showCustomConfirm('Удаление правила', `Удалить правило «${rule.title}»?`, { isDestructive: true })
+          : confirm(`Удалить правило «${rule.title}»?`);
         if (confirmDelete) {
           grammarRules = grammarRules.filter(r => r.id !== rule.id);
           saveGrammarRules();
@@ -356,14 +369,10 @@ function setupRulesUI() {
   const dictBtn = document.getElementById('mobileNavDictBtn');
   const trainBtn = document.getElementById('mobileNavTrainBtn');
   const videoBtn = document.getElementById('mobileNavVideoBtn');
-  const notesBtn = document.getElementById('mobileNavNotesBtn');
-  const rulesBtn = document.getElementById('mobileNavRulesBtn');
 
   const openDictEl = document.getElementById('openDictionaryBtn');
   const openTrainEl = document.getElementById('openTrainingBtn');
   const openVideoEl = document.getElementById('openVideoCourseBtn');
-  const openNotebookEl = document.getElementById('openNotebookBtn');
-  const openRulesEl = document.getElementById('openRulesBtn');
 
   // Modals overlays mapping
   const dictionaryModal = document.getElementById('dictionaryModal');
@@ -381,8 +390,16 @@ function setupRulesUI() {
   }
 
   function closeAllModals(exceptModal = null) {
-    [dictionaryModal, rulesModal, trainingModal, videoCourseModal, notebookModal].forEach(m => {
-      if (m && m !== exceptModal && m.style.display && m.style.display !== 'none') {
+    if (notebookModal && exceptModal !== notebookModal && (notebookModal.classList.contains('is-open') || (notebookModal.style.display && notebookModal.style.display !== 'none'))) {
+      if (typeof window.closeNotebook === 'function') {
+        window.closeNotebook();
+      } else {
+        notebookModal.classList.remove('is-open', 'open');
+        notebookModal.style.display = 'none';
+      }
+    }
+    [dictionaryModal, rulesModal, trainingModal, videoCourseModal].forEach(m => {
+      if (m && m !== exceptModal && m.style.display && m.style.display !== 'none' && !m.classList.contains('video-modal-minimized')) {
         closeModalEl(m);
         m.classList.remove('open');
       }
@@ -429,42 +446,16 @@ function setupRulesUI() {
     });
   }
 
-  if (videoBtn && openVideoEl) {
+  if (videoBtn) {
     videoBtn.addEventListener('click', () => {
-      if (videoCourseModal && videoCourseModal.style.display && videoCourseModal.style.display !== 'none') return;
+      if (videoCourseModal && videoCourseModal.style.display && videoCourseModal.style.display !== 'none' && !videoCourseModal.classList.contains('video-modal-minimized')) return;
       closeAllModals(videoCourseModal);
       if (typeof window.openGalaxyCourse === 'function') {
         window.openGalaxyCourse();
-      } else {
+      } else if (openVideoEl) {
         openVideoEl.click();
       }
       setActiveTab(videoBtn);
-    });
-  }
-
-  if (notesBtn && openNotebookEl) {
-    notesBtn.addEventListener('click', () => {
-      if (notebookModal && (notebookModal.classList.contains('is-open') || (notebookModal.style.display && notebookModal.style.display !== 'none'))) return;
-      closeAllModals(notebookModal);
-      if (typeof window.openNotebook === 'function') {
-        window.openNotebook();
-      } else {
-        openNotebookEl.click();
-      }
-      setActiveTab(notesBtn);
-    });
-  }
-
-  if (rulesBtn && openRulesEl) {
-    rulesBtn.addEventListener('click', () => {
-      if (rulesModal && rulesModal.style.display && rulesModal.style.display !== 'none') return;
-      closeAllModals(rulesModal);
-      if (typeof window.openRulesModal === 'function') {
-        window.openRulesModal();
-      } else {
-        openRulesEl.click();
-      }
-      setActiveTab(rulesBtn);
     });
   }
 
@@ -474,14 +465,10 @@ function setupRulesUI() {
   function syncActiveNavState() {
     if (dictionaryModal && dictionaryModal.style.display !== 'none') {
       setActiveTab(dictBtn);
-    } else if (rulesModal && rulesModal.style.display !== 'none') {
-      setActiveTab(rulesBtn);
     } else if (trainingModal && trainingModal.style.display !== 'none') {
       setActiveTab(trainBtn);
     } else if (videoCourseModal && videoCourseModal.style.display !== 'none' && !videoCourseModal.classList.contains('video-modal-minimized')) {
       setActiveTab(videoBtn);
-    } else if (notebookModal && (notebookModal.style.display !== 'none' || notebookModal.classList.contains('notebook-drawer-open') || notebookModal.classList.contains('open'))) {
-      setActiveTab(notesBtn);
     } else {
       setActiveTab(homeBtn);
     }
@@ -513,6 +500,7 @@ if (document.readyState === 'loading') {
   setupRulesUI();
 }
 
-// Backward Compatibility for app.js calls (safe to call again — addEventListener is idempotent)
+// Backward Compatibility for app.js calls (guarded against double binding)
 window.initGrammarRules = initGrammarRules;
 window.setupRulesUI = setupRulesUI;
+})();

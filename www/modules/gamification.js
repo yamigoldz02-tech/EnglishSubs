@@ -6,6 +6,7 @@
  */
 
 
+(function () {
 const XP_STORAGE_KEY = 'lyric_user_xp';
 const STREAK_STORAGE_KEY = 'lyric_streak_days';
 const LAST_STUDY_DATE_KEY = 'lyric_last_study_date';
@@ -14,6 +15,7 @@ const LAST_STUDY_DATE_KEY = 'lyric_last_study_date';
 let currentXP = 0;
 let currentStreak = 0;
 let lastStudyDate = null;
+let _gamificationBound = false;
 
 /**
  * Инициализация геймификации при загрузке
@@ -26,6 +28,9 @@ function initGamification() {
     checkAndUpdateStreak();
     updateGamificationUI();
 
+    if (_gamificationBound) return;
+    _gamificationBound = true;
+
     const badge = document.getElementById('userProgressBadge');
     if (badge) {
         badge.addEventListener('click', openGamificationModal);
@@ -33,12 +38,6 @@ function initGamification() {
     const closeBtn = document.getElementById('closeGamificationBtn');
     if (closeBtn) {
         closeBtn.addEventListener('click', closeGamificationModal);
-    }
-    const modal = document.getElementById('gamificationModal');
-    if (modal) {
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal) closeGamificationModal();
-        });
     }
 }
 
@@ -278,6 +277,17 @@ function closeGamificationModal() {
 window.awardXP = awardXP;
 window.openGamificationModal = openGamificationModal;
 window.closeGamificationModal = closeGamificationModal;
+window.Gamification = {
+    addXP: awardXP,
+    awardXP,
+    openModal: openGamificationModal,
+    closeModal: closeGamificationModal,
+    init: initGamification
+};
+
+window.addEventListener('cloud-sync-applied', () => {
+    initGamification();
+});
 
 // Запуск при загрузке документа
 if (document.readyState === 'loading') {
@@ -285,3 +295,4 @@ if (document.readyState === 'loading') {
 } else {
     initGamification();
 }
+})();

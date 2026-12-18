@@ -9,12 +9,50 @@
  */
 
 (function() {
+function escapeHTML(str) {
+  if (typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 // State Variables
 let currentSongKey = 'scorpions';
 let lastRenderedSongKey = null;
 let activeLineData = null;
 let activeOriginalText = '';
 let activeDropdownIndex = -1; // Keyboard index for autocomplete navigation
+
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'currentSongKey', {
+    get: () => currentSongKey,
+    set: (v) => { currentSongKey = v; },
+    configurable: true
+  });
+  Object.defineProperty(window, 'lastRenderedSongKey', {
+    get: () => lastRenderedSongKey,
+    set: (v) => { lastRenderedSongKey = v; },
+    configurable: true
+  });
+  Object.defineProperty(window, 'activeLineData', {
+    get: () => activeLineData,
+    set: (v) => { activeLineData = v; },
+    configurable: true
+  });
+  Object.defineProperty(window, 'activeOriginalText', {
+    get: () => activeOriginalText,
+    set: (v) => { activeOriginalText = v; },
+    configurable: true
+  });
+  Object.defineProperty(window, 'activeDropdownIndex', {
+    get: () => activeDropdownIndex,
+    set: (v) => { activeDropdownIndex = v; },
+    configurable: true
+  });
+}
 
 // Favorites State Layer
 let favoriteSongs = JSON.parse(localStorage.getItem('favorite_songs')) || [];
@@ -78,7 +116,8 @@ function initAutocomplete() {
   const clearBtn = document.getElementById('clearSearchBtn');
   const wrapper = document.getElementById('autocompleteWrapper');
 
-  if (!input || !dropdown || !clearBtn) return;
+  if (!input || !dropdown || !clearBtn || input.dataset.autocompleteBound === '1') return;
+  input.dataset.autocompleteBound = '1';
 
   function getSearchList() {
     const list = [
@@ -86,11 +125,18 @@ function initAutocomplete() {
       { id: 'metallica', title: 'Nothing Else Matters', artist: 'Metallica', genre: 'Heavy Metal', art: 'ME' },
       { id: 'rhcp', title: 'Californication', artist: 'Red Hot Chili Peppers', genre: 'Alternative Rock', art: 'RH' }
     ];
-    
+    const seen = new Set(
+      list.map(s => `${(s.title || '').trim().toLowerCase()}::${(s.artist || '').trim().toLowerCase()}`)
+    );
+
     csvSongs.forEach(song => {
-      list.push(song);
+      const key = `${(song.title || '').trim().toLowerCase()}::${(song.artist || '').trim().toLowerCase()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(song);
+      }
     });
-    
+
     return list;
   }
 
@@ -514,7 +560,7 @@ function initAutocomplete() {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (activeDropdownIndex >= 0 && activeDropdownIndex < items.length) {
-        items[activeDropdownIndex].click();
+        items[activeDropdownIndex].dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
       }
     } else if (e.key === 'Escape') {
       dropdown.style.display = 'none';
@@ -538,7 +584,7 @@ function initAutocomplete() {
   });
 
   document.addEventListener('click', (e) => {
-    if (!wrapper.contains(e.target)) {
+    if (wrapper && !wrapper.contains(e.target)) {
       dropdown.style.display = 'none';
     }
   });
@@ -614,12 +660,6 @@ function pickSongFromSearch(song) {
   loadCSVWithFallbacks();
 
   // Bind to window for global access (Capacitor/file:// safe)
-  window.currentSongKey = currentSongKey;
-  window.lastRenderedSongKey = lastRenderedSongKey;
-  window.activeLineData = activeLineData;
-  window.activeOriginalText = activeOriginalText;
-  window.activeDropdownIndex = activeDropdownIndex;
-  
   window.favoriteSongs = favoriteSongs;
   window.isSongFavorite = isSongFavorite;
   window.toggleSongFavorite = toggleSongFavorite;

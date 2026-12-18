@@ -10,10 +10,22 @@
    6. Audio Dictation (Shadowing Mode) Engine & Utilities
    ========================================================================== */
 
-export let activeDictationOriginal = '';
-export let activeDictationTranslation = '';
+(function () {
+let activeDictationOriginal = '';
+let activeDictationTranslation = '';
+window.activeDictationOriginal = activeDictationOriginal;
+window.activeDictationTranslation = activeDictationTranslation;
 
-export function playHiddenPhrase(text) {
+function escapeHtmlSafe(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function playHiddenPhrase(text) {
   if (!window.speechSynthesis) {
     console.error("SpeechSynthesis API is not supported in this browser.");
     return;
@@ -35,7 +47,7 @@ export function playHiddenPhrase(text) {
   window.speechSynthesis.speak(utterance);
 }
 
-export function initAudioDictation(originalText, translation) {
+function initAudioDictation(originalText, translation) {
   const container = document.getElementById('audio-dictation');
   if (!container) return;
   
@@ -48,7 +60,7 @@ export function initAudioDictation(originalText, translation) {
   container.style.flexDirection = 'column';
   
   activeDictationOriginal = originalText;
-  activeDictationTranslation = translation || 'English phrase from the song';
+  activeDictationTranslation = translation || 'Английская фраза из песни';
   // Expose to window for app.js backwards compatibility
   window.activeDictationOriginal = activeDictationOriginal;
   window.activeDictationTranslation = activeDictationTranslation;
@@ -71,12 +83,12 @@ export function initAudioDictation(originalText, translation) {
     feedbackEl.innerHTML = '';
   }
   if (hintBtn) {
-    hintBtn.textContent = '💡 Hint';
+    hintBtn.textContent = '💡 Подсказка';
     hintBtn.disabled = false;
   }
 }
 
-export function normalizeTextForComparison(text) {
+function normalizeTextForComparison(text) {
   return text
     .toLowerCase()
     .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?'"’]/g, "") // strip all punctuation
@@ -84,7 +96,7 @@ export function normalizeTextForComparison(text) {
     .trim();
 }
 
-export function showArtistSongsModal(artistNameText) {
+function showArtistSongsModal(artistNameText) {
   const modal = document.getElementById('artistSongsModal');
   const modalTitle = document.getElementById('artistSongsModalTitle');
   const songsListContainer = document.getElementById('artistSongsList');
@@ -123,7 +135,7 @@ export function showArtistSongsModal(artistNameText) {
   if (artistSongs.length === 0) {
     songsListContainer.innerHTML = `
       <div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-style: italic;">
-        No other songs by this artist are currently loaded. You can load a song manually via the search!
+        Других песен этого исполнителя пока нет в списке. Вы можете загрузить трек вручную через поиск!
       </div>
     `;
   } else {
@@ -132,8 +144,8 @@ export function showArtistSongsModal(artistNameText) {
       const card = document.createElement('div');
       card.className = 'artist-song-item';
       
-      const titleSpan = `<span style="font-weight: 700; color: var(--text-main); font-size: 0.9rem; display: block;">${song.title}</span>`;
-      const genreSpan = `<span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">${song.genre || 'Music'}</span>`;
+      const titleSpan = `<span style="font-weight: 700; color: var(--text-main); font-size: 0.9rem; display: block;">${escapeHtmlSafe(song.title)}</span>`;
+      const genreSpan = `<span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">${escapeHtmlSafe(song.genre || 'Music')}</span>`;
       const actionArrow = `<span style="color: var(--accent-spotify); font-weight: 800; font-size: 1rem;">→</span>`;
 
       card.innerHTML = `
@@ -146,7 +158,8 @@ export function showArtistSongsModal(artistNameText) {
 
       // Onclick loads the song and closes the modal
       card.onclick = () => {
-        modal.style.display = 'none';
+        if (typeof window.closeModalEl === 'function') window.closeModalEl(modal);
+        else modal.style.display = 'none';
         
         if (typeof window.selectSongFromDropdown === 'function') {
           window.selectSongFromDropdown(song);
@@ -165,7 +178,8 @@ export function showArtistSongsModal(artistNameText) {
 
   // Wire close actions
   const hideModal = () => {
-    modal.style.display = 'none';
+    if (typeof window.closeModalEl === 'function') window.closeModalEl(modal);
+    else modal.style.display = 'none';
   };
 
   closeBtn.onclick = hideModal;
@@ -177,3 +191,4 @@ window.playHiddenPhrase = playHiddenPhrase;
 window.initAudioDictation = initAudioDictation;
 window.normalizeTextForComparison = normalizeTextForComparison;
 window.showArtistSongsModal = showArtistSongsModal;
+})();

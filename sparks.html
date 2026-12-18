@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>AI Lyric-Trainer — Gemini Sparks Daily Progress</title>
   <meta name="description" content="Отчет ежедневного прогресса изучения английского языка в AI Lyric-Trainer для Google Gemini Sparks: карточки слов, видеоуроки, стрик и опыт.">
   
@@ -11,7 +11,6 @@
   
   <!-- CSS Stylesheets -->
   <link rel="stylesheet" href="css/variables.css">
-  <link rel="stylesheet" href="css/app-core.css">
   <link rel="stylesheet" href="css/sparks.css">
 
   <!-- Machine-Readable Structured JSON Data for Google Gemini Sparks -->
@@ -205,15 +204,15 @@
         <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span><strong>Настройки дневных целей:</strong></span>
         <label style="display: flex; align-items: center; gap: 4px;">
-          Карточек: <input type="number" id="settingGoalCards" min="1" max="100" style="width: 50px; background: rgba(255,255,255,0.05); border: 1px solid var(--sparks-border); color: #fff; border-radius: 4px; padding: 2px 4px;">
+          Карточек: <input type="number" id="settingGoalCards" min="1" max="100" style="width: 50px; background: rgba(255,255,255,0.05); border: 1px solid var(--sparks-border); color: var(--sparks-text-main); border-radius: 4px; padding: 2px 4px;">
         </label>
         <label style="display: flex; align-items: center; gap: 4px;">
-          Видео: <input type="number" id="settingGoalVideos" min="1" max="20" style="width: 45px; background: rgba(255,255,255,0.05); border: 1px solid var(--sparks-border); color: #fff; border-radius: 4px; padding: 2px 4px;">
+          Видео: <input type="number" id="settingGoalVideos" min="1" max="20" style="width: 45px; background: rgba(255,255,255,0.05); border: 1px solid var(--sparks-border); color: var(--sparks-text-main); border-radius: 4px; padding: 2px 4px;">
         </label>
         <button class="sparks-date-btn" id="saveGoalsSettingBtn">Сохранить цели</button>
       </div>
 
-      <div style="display: flex; gap: 8px; align-items: center;">
+      <div id="sparksDebugControls" style="display: none; gap: 8px; align-items: center;">
         <button class="sparks-date-btn" id="testAddCardBtn" title="Быстрое добавление +1 тренировки карточки для проверки">+1 Карточка</button>
         <button class="sparks-date-btn" id="testAddVideoBtn" title="Быстрое добавление +1 видеоурока для проверки">+1 Видео</button>
       </div>
@@ -273,7 +272,9 @@
       if (dateInput) {
         dateInput.value = currentDate;
         dateInput.addEventListener('change', (e) => {
-          currentDate = e.target.value;
+          const val = e.target.value;
+          currentDate = val || (window.DailyTracker ? window.DailyTracker.getLocalDateKey() : new Date().toISOString().split('T')[0]);
+          if (!val) dateInput.value = currentDate;
           updateDateButtonStates();
           renderDashboard();
         });
@@ -362,7 +363,7 @@
         if (dateDisp) {
           const d = new Date(currentDate + 'T00:00:00');
           const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-          dateDisp.textContent = d.toLocaleDateString('ru-RU', options);
+          dateDisp.textContent = isNaN(d.getTime()) ? String(currentDate || '') : d.toLocaleDateString('ru-RU', options);
         }
 
         // Streak & Total XP
@@ -509,7 +510,7 @@
           row.className = 'sparks-word-row';
           row.innerHTML = `
             <div class="sparks-word-left">
-              <button class="sparks-audio-btn" title="Произнести слово" onclick="speakWord('${escapeHtml(w.word)}')">🔊</button>
+              <button type="button" class="sparks-audio-btn" title="Произнести слово" data-speak-word="${escapeHtml(w.word)}">🔊</button>
               <div>
                 <div class="sparks-word-text">${escapeHtml(w.word)}</div>
                 <div class="sparks-word-trans">${escapeHtml(w.translation || '—')}</div>
@@ -541,19 +542,64 @@
         }[m]));
       }
 
+      function getActivePayload() {
+        if (activeSnapshotData && activeSnapshotData.reportDate === currentDate) {
+          return activeSnapshotData;
+        }
+        return window.DailyTracker ? window.DailyTracker.generateSparksPayload(currentDate) : null;
+      }
+
+      function buildMarkdownFromPayload(payload) {
+        if (!activeSnapshotData || activeSnapshotData.reportDate !== currentDate) {
+          return window.DailyTracker ? window.DailyTracker.generateMarkdownSummary(currentDate) : '';
+        }
+        const up = payload.userProgress || {};
+        const sum = up.todaySummary || {};
+        const goals = up.dailyGoals || {};
+        return [
+          `# Отчёт Gemini Sparks — ${payload.reportDate}`,
+          `- Карточек повторено: ${sum.flashcardsReviewed || 0} (верно: ${sum.flashcardsCorrect || 0}) / цель ${goals.cardsGoal || 10}`,
+          `- Видеоуроков просмотрено: ${sum.videoLessonsWatched || 0} / цель ${goals.videosGoal || 1}`,
+          `- XP за день: ${goals.xpEarnedToday || 0}, серия: ${up.streakDays || 0}`,
+          `- Изучено слов: ${(up.wordsStudiedToday || []).map(w => w.word).join(', ') || 'нет'}`
+        ].join('\n');
+      }
+
+      const wordsStudiedListEl = document.getElementById('wordsStudiedList');
+      if (wordsStudiedListEl) {
+        wordsStudiedListEl.addEventListener('click', (e) => {
+          const btn = e.target instanceof Element ? e.target.closest('[data-speak-word]') : null;
+          if (!btn) return;
+          const word = btn.getAttribute('data-speak-word');
+          if (word) window.speakWord(word);
+        });
+      }
+
       // Copy AI Summary Button
       const copyAiSummaryBtn = document.getElementById('copyAiSummaryBtn');
+      const jsonModal = document.getElementById('jsonModalOverlay');
+      const jsonContent = document.getElementById('jsonModalContent');
+
       if (copyAiSummaryBtn) {
         copyAiSummaryBtn.addEventListener('click', () => {
-          if (!window.DailyTracker) return;
-          const md = window.DailyTracker.generateMarkdownSummary(currentDate);
-          navigator.clipboard.writeText(md).then(() => {
-            const orig = copyAiSummaryBtn.innerHTML;
-            copyAiSummaryBtn.innerHTML = '<span>✅</span> <span>Скопировано в буфер!</span>';
-            setTimeout(() => { copyAiSummaryBtn.innerHTML = orig; }, 2000);
-          }).catch(() => {
-            prompt('Скопируйте отчет вручную:', md);
-          });
+          if (!window.DailyTracker && !activeSnapshotData) return;
+          const payload = getActivePayload();
+          const md = buildMarkdownFromPayload(payload);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(md).then(() => {
+              const orig = copyAiSummaryBtn.innerHTML;
+              copyAiSummaryBtn.innerHTML = '<span>✅</span> <span>Скопировано в буфер!</span>';
+              setTimeout(() => { copyAiSummaryBtn.innerHTML = orig; }, 2000);
+            }).catch(() => {
+              if (jsonContent && jsonModal) {
+                jsonContent.textContent = md;
+                jsonModal.style.display = 'flex';
+              }
+            });
+          } else if (jsonContent && jsonModal) {
+            jsonContent.textContent = md;
+            jsonModal.style.display = 'flex';
+          }
         });
       }
 
@@ -561,29 +607,37 @@
       const shareSnapshotBtn = document.getElementById('shareSnapshotBtn');
       if (shareSnapshotBtn) {
         shareSnapshotBtn.addEventListener('click', () => {
-          if (!window.DailyTracker) return;
-          const url = window.DailyTracker.exportSnapshotUrl(currentDate);
-          navigator.clipboard.writeText(url).then(() => {
-            const orig = shareSnapshotBtn.innerHTML;
-            shareSnapshotBtn.innerHTML = '<span>🔗</span> <span>Ссылка скопирована!</span>';
-            setTimeout(() => { shareSnapshotBtn.innerHTML = orig; }, 2000);
-          }).catch(() => {
-            prompt('Скопируйте ссылку на снимок:', url);
-          });
+          if (!window.DailyTracker && !activeSnapshotData) return;
+          const url = (activeSnapshotData && activeSnapshotData.reportDate === currentDate)
+            ? window.location.href
+            : window.DailyTracker.exportSnapshotUrl(currentDate);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(() => {
+              const orig = shareSnapshotBtn.innerHTML;
+              shareSnapshotBtn.innerHTML = '<span>🔗</span> <span>Ссылка скопирована!</span>';
+              setTimeout(() => { shareSnapshotBtn.innerHTML = orig; }, 2000);
+            }).catch(() => {
+              if (jsonContent && jsonModal) {
+                jsonContent.textContent = url;
+                jsonModal.style.display = 'flex';
+              }
+            });
+          } else if (jsonContent && jsonModal) {
+            jsonContent.textContent = url;
+            jsonModal.style.display = 'flex';
+          }
         });
       }
 
       // JSON Modal Toggle
       const viewJsonBtn = document.getElementById('viewJsonBtn');
-      const jsonModal = document.getElementById('jsonModalOverlay');
       const closeJsonModalBtn = document.getElementById('closeJsonModalBtn');
-      const jsonContent = document.getElementById('jsonModalContent');
       const copyJsonBtn = document.getElementById('copyJsonTextBtn');
 
       if (viewJsonBtn && jsonModal) {
         viewJsonBtn.addEventListener('click', () => {
-          if (!window.DailyTracker) return;
-          const payload = window.DailyTracker.generateSparksPayload(currentDate);
+          const payload = getActivePayload();
+          if (!payload) return;
           if (jsonContent) jsonContent.textContent = JSON.stringify(payload, null, 2);
           jsonModal.style.display = 'flex';
         });
@@ -593,15 +647,43 @@
         closeJsonModalBtn.addEventListener('click', () => {
           jsonModal.style.display = 'none';
         });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && jsonModal.style.display !== 'none') {
+            jsonModal.style.display = 'none';
+          }
+        });
       }
 
       if (copyJsonBtn && jsonContent) {
         copyJsonBtn.addEventListener('click', () => {
-          navigator.clipboard.writeText(jsonContent.textContent || '').then(() => {
+          const text = jsonContent.textContent || '';
+          const markCopied = () => {
             const orig = copyJsonBtn.innerHTML;
             copyJsonBtn.innerHTML = '<span>✅</span> <span>JSON Скопирован!</span>';
             setTimeout(() => { copyJsonBtn.innerHTML = orig; }, 2000);
-          });
+          };
+          const fallbackSelect = () => {
+            try {
+              const range = document.createRange();
+              range.selectNodeContents(jsonContent);
+              const sel = window.getSelection();
+              if (sel) {
+                sel.removeAllRanges();
+                sel.addRange(range);
+              }
+              if (document.execCommand && document.execCommand('copy')) {
+                markCopied();
+                return;
+              }
+            } catch (e) {}
+            copyJsonBtn.textContent = 'Выделено (Ctrl+C)';
+            setTimeout(() => { copyJsonBtn.textContent = 'Копировать JSON'; }, 2200);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(markCopied).catch(fallbackSelect);
+          } else {
+            fallbackSelect();
+          }
         });
       }
 
@@ -628,7 +710,11 @@
         });
       }
 
-      // Simulation Test Buttons (+1 Card, +1 Video)
+      // Simulation Test Buttons (+1 Card, +1 Video) — only visible in ?debug=1 mode
+      const debugControls = document.getElementById('sparksDebugControls');
+      if (debugControls && window.location.search.includes('debug=1')) {
+        debugControls.style.display = 'flex';
+      }
       const testCardBtn = document.getElementById('testAddCardBtn');
       const testVideoBtn = document.getElementById('testAddVideoBtn');
 

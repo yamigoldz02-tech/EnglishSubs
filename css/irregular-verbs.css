@@ -21,9 +21,9 @@
   color: var(--text-main);
 }
 .irreg-filter-pill.active {
-  background: rgba(29, 185, 84, 0.12);
-  border-color: rgba(29, 185, 84, 0.35);
-  color: var(--accent-spotify);
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #22c55e;
 }
 
 /* ── Verb Card ── */
@@ -109,9 +109,12 @@
   align-items: center;
   gap: 8px;
   justify-content: flex-end;
+  flex-wrap: wrap;
 }
 
-.irreg-btn-speak {
+.irreg-btn-speak,
+.irreg-btn-edit-custom,
+.irreg-btn-del-custom {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-glass);
   color: var(--text-sub);
@@ -126,9 +129,19 @@
   outline: none;
   flex-shrink: 0;
 }
-.irreg-btn-speak:hover {
+.irreg-btn-speak:hover,
+.irreg-btn-edit-custom:hover {
   background: rgba(255, 255, 255, 0.1);
   color: var(--text-main);
+}
+.irreg-btn-del-custom {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.25);
+  color: #ef4444;
+}
+.irreg-btn-del-custom:hover {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
 }
 
 .irreg-btn-dict {
@@ -142,22 +155,70 @@
   cursor: pointer;
   transition: all 0.2s;
   outline: none;
+  white-space: nowrap;
 }
 .irreg-btn-dict:hover {
-  background: rgba(29, 185, 84, 0.1);
-  border-color: rgba(29, 185, 84, 0.3);
-  color: var(--accent-spotify);
+  background: rgba(34, 197, 94, 0.1);
+  border-color: rgba(34, 197, 94, 0.3);
+  color: #22c55e;
 }
 .irreg-btn-dict.active {
-  background: rgba(29, 185, 84, 0.12);
-  border-color: rgba(29, 185, 84, 0.35);
-  color: var(--accent-spotify);
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #22c55e;
+}
+
+/* ── Custom Add Form Grids ── */
+.irreg-custom-forms-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.irreg-custom-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#irregAddCustomForm .irreg-text-input {
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+
+.irreg-autofill-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.irreg-autofill-chip {
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.28);
+  color: var(--text-main);
+  padding: 5px 10px;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+  outline: none;
+  text-align: left;
+}
+.irreg-autofill-chip:hover {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.45);
+}
+.irreg-autofill-trans {
+  color: var(--text-muted);
+  font-weight: 500;
+  margin-left: 2px;
 }
 
 /* ── Generic Buttons ── */
 .irreg-btn-primary {
   background: var(--accent-spotify);
-  color: #000;
+  color: #ffffff;
   border: none;
   border-radius: 12px;
   padding: 8px 18px;
@@ -171,8 +232,15 @@
   gap: 6px;
 }
 .irreg-btn-primary:hover {
-  filter: brightness(1.1);
-  box-shadow: 0 4px 15px rgba(29, 185, 84, 0.3);
+  filter: brightness(1.08);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.irreg-progress-track {
+  background: rgba(255, 255, 255, 0.08);
+}
+.irreg-progress-fill {
+  background: #22c55e;
 }
 
 .irreg-btn-secondary {
@@ -220,7 +288,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: var(--accent-spotify);
+  color: #22c55e;
 }
 .irreg-ex-speak-v1 {
   background: rgba(255, 255, 255, 0.05);
@@ -263,13 +331,12 @@
 
 /* ── Input Grid ── */
 .irreg-ex-inputs-grid {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  flex-wrap: wrap;
 }
 .irreg-input-group {
-  flex: 1;
-  min-width: 140px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -319,9 +386,21 @@
   animation: fadeIn 0.25s ease;
 }
 .irreg-feedback-msg.is-success {
-  background: rgba(34, 197, 94, 0.08);
-  border: 1px solid rgba(34, 197, 94, 0.25);
-  color: var(--accent-spotify);
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: #22c55e;
+}
+body.light-theme .irreg-feedback-msg.is-success,
+body.warm-theme .irreg-feedback-msg.is-success {
+  background: rgba(34, 197, 94, 0.1) !important;
+  border-color: rgba(34, 197, 94, 0.35) !important;
+  color: #15803d !important;
+}
+body.light-theme #irregInDictCountBadge {
+  color: #15803d !important;
+}
+body.warm-theme #irregInDictCountBadge {
+  color: #B45309 !important;
 }
 .irreg-feedback-msg.is-error {
   background: rgba(239, 68, 68, 0.06);
@@ -357,14 +436,17 @@
 .irreg-flashcard {
   width: 100%;
   max-width: 400px;
-  height: 240px;
+  min-height: 240px;
+  height: auto;
+  display: grid;
   perspective: 1000px;
   cursor: pointer;
   position: relative;
 }
 .irreg-card-face {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  position: relative;
+  min-height: 240px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -377,6 +459,7 @@
   transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
   box-sizing: border-box;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 .irreg-card-front {
   background: linear-gradient(135deg, rgba(96, 165, 250, 0.08), rgba(96, 165, 250, 0.02));
@@ -451,11 +534,31 @@
   transition: all 0.2s;
   outline: none;
 }
-.irreg-rate-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--text-main); }
-.irreg-rate-btn.rate-again:hover { border-color: var(--border-glass-hover); color: var(--text-main); }
-.irreg-rate-btn.rate-hard:hover { border-color: var(--border-glass-hover); color: var(--text-main); }
-.irreg-rate-btn.rate-good:hover { border-color: var(--border-glass-hover); color: var(--text-main); }
-.irreg-rate-btn.rate-easy:hover { border-color: var(--border-glass-hover); color: var(--text-main); }
+.irreg-rate-btn.rate-again {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.28);
+  color: #f87171;
+}
+.irreg-rate-btn.rate-hard {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.28);
+  color: #fbbf24;
+}
+.irreg-rate-btn.rate-good {
+  background: rgba(34, 197, 94, 0.08);
+  border-color: rgba(34, 197, 94, 0.28);
+  color: #4ade80;
+}
+.irreg-rate-btn.rate-easy {
+  background: rgba(59, 130, 246, 0.08);
+  border-color: rgba(59, 130, 246, 0.28);
+  color: #60a5fa;
+}
+.irreg-rate-btn:hover { filter: brightness(1.12); }
+.irreg-rate-btn.rate-again:hover { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); }
+.irreg-rate-btn.rate-hard:hover { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); }
+.irreg-rate-btn.rate-good:hover { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.45); }
+.irreg-rate-btn.rate-easy:hover { background: rgba(59, 130, 246, 0.16); border-color: rgba(59, 130, 246, 0.45); }
 
 .irreg-flip-trigger-row {
   width: 100%;
@@ -494,7 +597,11 @@
 .irreg-quiz-btn.is-correct {
   background: rgba(34, 197, 94, 0.15) !important;
   border-color: rgba(34, 197, 94, 0.5) !important;
-  color: var(--accent-spotify) !important;
+  color: #22c55e !important;
+}
+body.light-theme .irreg-quiz-btn.is-correct,
+body.warm-theme .irreg-quiz-btn.is-correct {
+  color: #15803d !important;
 }
 .irreg-quiz-btn.is-error {
   background: rgba(239, 68, 68, 0.1) !important;
@@ -514,17 +621,148 @@
 }
 
 /* ── Mobile Responsive ── */
-@media (max-width: 500px) {
-  .irreg-forms-row { gap: 4px; }
-  .irreg-form-val { font-size: 0.82rem; }
-  .irreg-form-item { min-width: 50px; }
-  .irreg-quiz-grid { grid-template-columns: 1fr; }
-  .irreg-flashcard { height: 220px; }
-  .irreg-front-word { font-size: 1.8rem; font-weight: 800; color: var(--text-main); }
-  .irreg-ex-inputs-grid { flex-direction: column; }
-  .irreg-ex-controls { justify-content: center; }
-  .irreg-rating-bar { gap: 4px; }
-  .irreg-rate-btn { padding: 6px 10px; font-size: 0.7rem; }
+@media (max-width: 1024px) and (orientation: portrait), (max-width: 768px) {
+  #irregularVerbsModal .irreg-modal-title-text {
+    font-size: 0.98rem !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #irregularVerbsModal #irregTotalCountBadge {
+    font-size: 0.68rem !important;
+  }
+  #irregularVerbsModal .irreg-action-row {
+    display: flex;
+    gap: 8px;
+  }
+  #irregularVerbsModal .irreg-action-row > button {
+    flex: 1 1 calc(50% - 8px);
+    min-height: 40px;
+    padding: 8px 10px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap;
+  }
+  .irreg-custom-forms-grid,
+  .irreg-custom-meta-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  #irregAddCustomForm {
+    padding: 12px !important;
+  }
+  #irregAddCustomForm .irreg-text-input {
+    min-height: 42px;
+    padding: 9px 12px !important;
+  }
+  #irregAddCustomForm .irreg-custom-actions {
+    display: flex;
+    gap: 8px;
+  }
+  #irregAddCustomForm .irreg-custom-actions > button {
+    flex: 1 1 50%;
+    min-height: 42px;
+    font-size: 0.82rem !important;
+    justify-content: center;
+  }
+  .irreg-verb-card {
+    padding: 12px 14px;
+  }
+  .irreg-forms-row {
+    gap: 6px;
+  }
+  .irreg-form-val {
+    font-size: 0.88rem;
+  }
+  .irreg-form-item {
+    min-width: 52px;
+  }
+  .irreg-card-actions {
+    gap: 6px;
+    justify-content: flex-end;
+  }
+  .irreg-btn-dict,
+  .irreg-btn-mastery {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 0.73rem;
+  }
+  .irreg-exercise-box {
+    padding: 14px;
+    gap: 12px;
+  }
+  .irreg-ex-inputs-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .irreg-text-input {
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+  .irreg-desktop-hint {
+    display: none !important;
+  }
+  .irreg-ex-controls {
+    justify-content: stretch;
+    gap: 8px;
+  }
+  .irreg-ex-controls .irreg-btn-secondary {
+    flex: 1 1 calc(50% - 6px);
+    min-height: 42px;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+  .irreg-ex-controls .irreg-btn-primary {
+    flex: 1 1 100%;
+    min-height: 46px;
+    justify-content: center;
+    font-size: 0.9rem;
+  }
+  .irreg-flashcard,
+  .irreg-card-face {
+    min-height: 210px;
+  }
+  .irreg-card-face {
+    padding: 18px 16px;
+  }
+  .irreg-front-word {
+    font-size: clamp(1.25rem, 5.2vw, 1.55rem);
+    line-height: 1.3;
+  }
+  .irreg-rating-bar {
+    width: 100%;
+    max-width: 400px;
+    gap: 8px;
+  }
+  .irreg-rate-btn {
+    flex: 1 1 calc(50% - 8px);
+    min-height: 46px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #irregFlipBtn {
+    min-height: 46px;
+    justify-content: center;
+    font-size: 0.9rem;
+  }
+  .irreg-quiz-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .irreg-quiz-btn {
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 480px) {
+  #irregularVerbsModal #irregInDictCountBadge {
+    display: none !important;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -559,13 +797,20 @@ body.warm-theme .irreg-filter-pill.active {
   color: #3E2723 !important;
   font-weight: 700 !important;
 }
-body.warm-theme .irreg-btn-speak {
+body.warm-theme .irreg-btn-speak,
+body.warm-theme .irreg-btn-edit-custom {
   background: #FAF6ED !important;
   border: 1px solid rgba(62, 39, 35, 0.1) !important;
   color: #5C4B4B !important;
 }
-body.warm-theme .irreg-btn-speak:hover {
+body.warm-theme .irreg-btn-speak:hover,
+body.warm-theme .irreg-btn-edit-custom:hover {
   background: #F4EEDB !important;
+  color: #2D2424 !important;
+}
+body.warm-theme .irreg-autofill-chip {
+  background: rgba(34, 197, 94, 0.08) !important;
+  border-color: rgba(34, 197, 94, 0.3) !important;
   color: #2D2424 !important;
 }
 body.warm-theme .irreg-btn-dict {
@@ -611,9 +856,49 @@ body.warm-theme .irreg-rate-btn {
   border: 1px solid rgba(62, 39, 35, 0.12) !important;
   color: #5C4B4B !important;
 }
-body.warm-theme .irreg-rate-btn:hover {
+body.warm-theme .irreg-rate-btn.rate-again {
+  background: rgba(239, 68, 68, 0.08) !important;
+  border-color: rgba(220, 38, 38, 0.3) !important;
+  color: #B91C1C !important;
+}
+body.warm-theme .irreg-rate-btn.rate-hard {
+  background: rgba(245, 158, 11, 0.1) !important;
+  border-color: rgba(217, 119, 6, 0.32) !important;
+  color: #B45309 !important;
+}
+body.warm-theme .irreg-rate-btn.rate-good {
+  background: rgba(34, 197, 94, 0.1) !important;
+  border-color: rgba(22, 163, 74, 0.32) !important;
+  color: #15803D !important;
+}
+body.warm-theme .irreg-rate-btn.rate-easy {
+  background: rgba(59, 130, 246, 0.08) !important;
+  border-color: rgba(37, 99, 235, 0.3) !important;
+  color: #1D4ED8 !important;
+}
+body.warm-theme .irreg-btn-primary {
+  color: #2D2424 !important;
+}
+body.warm-theme .irreg-btn-secondary,
+body.warm-theme .irreg-ex-speak-v1 {
+  background: #FAF6ED !important;
+  border: 1px solid rgba(62, 39, 35, 0.14) !important;
+  color: #5C4B4B !important;
+}
+body.warm-theme .irreg-btn-secondary:hover,
+body.warm-theme .irreg-ex-speak-v1:hover {
   background: #F4EEDB !important;
   color: #2D2424 !important;
+}
+body.warm-theme .irreg-ex-type-badge {
+  color: #B45309 !important;
+}
+body.warm-theme .irreg-progress-track {
+  background: rgba(62, 39, 35, 0.1) !important;
+}
+body.warm-theme #irregularVerbsModal .premium-search-box {
+  background: #FAF6ED !important;
+  border-color: rgba(62, 39, 35, 0.14) !important;
 }
 body.warm-theme .irreg-quiz-btn {
   background: #FFFDF9 !important;
@@ -652,14 +937,31 @@ body.light-theme .irreg-filter-pill.active {
   color: #111827 !important;
   font-weight: 700 !important;
 }
-body.light-theme .irreg-btn-speak {
+body.light-theme .irreg-btn-speak,
+body.light-theme .irreg-btn-edit-custom {
   background: #F3F4F6 !important;
   border: 1px solid #E5E7EB !important;
   color: #4B5563 !important;
 }
-body.light-theme .irreg-btn-speak:hover {
+body.light-theme .irreg-btn-speak:hover,
+body.light-theme .irreg-btn-edit-custom:hover {
   background: #E5E7EB !important;
   color: #111827 !important;
+}
+body.light-theme .irreg-autofill-chip {
+  background: rgba(34, 197, 94, 0.08) !important;
+  border-color: rgba(34, 197, 94, 0.35) !important;
+  color: #111827 !important;
+}
+
+/* ── Gray Theme (body.gray-theme) ── */
+body.gray-theme .irreg-verb-card,
+body.gray-theme .irreg-exercise-box,
+body.gray-theme #irregAddCustomForm,
+body.gray-theme .irreg-card-face,
+body.gray-theme .irreg-quiz-btn {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
 }
 body.light-theme .irreg-btn-dict {
   background: #F3F4F6 !important;
@@ -704,9 +1006,49 @@ body.light-theme .irreg-rate-btn {
   border: 1px solid #E5E7EB !important;
   color: #4B5563 !important;
 }
-body.light-theme .irreg-rate-btn:hover {
+body.light-theme .irreg-rate-btn.rate-again {
+  background: rgba(239, 68, 68, 0.08) !important;
+  border-color: rgba(220, 38, 38, 0.28) !important;
+  color: #DC2626 !important;
+}
+body.light-theme .irreg-rate-btn.rate-hard {
+  background: rgba(245, 158, 11, 0.09) !important;
+  border-color: rgba(217, 119, 6, 0.3) !important;
+  color: #B45309 !important;
+}
+body.light-theme .irreg-rate-btn.rate-good {
+  background: rgba(34, 197, 94, 0.09) !important;
+  border-color: rgba(22, 163, 74, 0.3) !important;
+  color: #15803D !important;
+}
+body.light-theme .irreg-rate-btn.rate-easy {
+  background: rgba(59, 130, 246, 0.08) !important;
+  border-color: rgba(37, 99, 235, 0.28) !important;
+  color: #1D4ED8 !important;
+}
+body.light-theme .irreg-btn-primary {
+  color: #111827 !important;
+}
+body.light-theme .irreg-btn-secondary,
+body.light-theme .irreg-ex-speak-v1 {
+  background: #F3F4F6 !important;
+  border: 1px solid #E5E7EB !important;
+  color: #374151 !important;
+}
+body.light-theme .irreg-btn-secondary:hover,
+body.light-theme .irreg-ex-speak-v1:hover {
   background: #E5E7EB !important;
   color: #111827 !important;
+}
+body.light-theme .irreg-ex-type-badge {
+  color: #15803D !important;
+}
+body.light-theme .irreg-progress-track {
+  background: rgba(0, 0, 0, 0.08) !important;
+}
+body.light-theme #irregularVerbsModal .premium-search-box {
+  background: #F9FAFB !important;
+  border-color: #E5E7EB !important;
 }
 body.light-theme .irreg-quiz-btn {
   background: #FFFFFF !important;
@@ -796,10 +1138,30 @@ body.light-theme .irreg-mastery-progress {
   border-color: rgba(34, 197, 94, 0.35);
 }
 
-.irreg-btn-mastery.is-learned:hover {
-  background: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
-  border-color: rgba(239, 68, 68, 0.35);
+@media (hover: hover) and (pointer: fine) {
+  .irreg-btn-mastery.is-learned:hover {
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.35);
+  }
+
+  body.light-theme .irreg-btn-mastery.is-learned:hover {
+    background: rgba(239, 68, 68, 0.1) !important;
+    color: #dc2626 !important;
+    border-color: rgba(239, 68, 68, 0.3) !important;
+  }
+}
+
+body.warm-theme .irreg-btn-mastery {
+  background: #FAF6ED !important;
+  border: 1px solid rgba(62, 39, 35, 0.12) !important;
+  color: #5C4B4B !important;
+}
+
+body.warm-theme .irreg-btn-mastery.is-learned {
+  background: rgba(34, 197, 94, 0.12) !important;
+  color: #15803d !important;
+  border-color: rgba(34, 197, 94, 0.35) !important;
 }
 
 body.light-theme .irreg-btn-mastery {
@@ -817,10 +1179,4 @@ body.light-theme .irreg-btn-mastery.is-learned {
   background: rgba(34, 197, 94, 0.1) !important;
   color: #16a34a !important;
   border-color: rgba(34, 197, 94, 0.3) !important;
-}
-
-body.light-theme .irreg-btn-mastery.is-learned:hover {
-  background: rgba(239, 68, 68, 0.1) !important;
-  color: #dc2626 !important;
-  border-color: rgba(239, 68, 68, 0.3) !important;
 }

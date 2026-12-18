@@ -8,55 +8,26 @@
  * ============================================================================
  */
 
+(function () {
 let prefetchTimeoutId = null;
 let activePrefetchSongKey = '';
 let prefetchPaused = false;
 let currentActivePhraseText = '';
 
-// Initialize the in-memory cache by loading all persistent localStorage items
-function initAnalysisCache() {
-  try {
-    // Cache versioning: clear old corrupted cache!
-    const CACHE_VERSION_KEY = 'ai_lyric_cache_version_new';
-    const CURRENT_CACHE_VERSION = 'v2.4.2';
-    if (localStorage.getItem(CACHE_VERSION_KEY) !== CURRENT_CACHE_VERSION) {
-      console.log("[Cache Reset] Purging legacy and potentially corrupted AI analysis cache...");
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const key = localStorage.key(i);
-        if (key && (key.startsWith('lyric_cache_') || key.startsWith('gemini_') || key.startsWith('analysis_'))) {
-          localStorage.removeItem(key);
-        }
-      }
-      localStorage.setItem(CACHE_VERSION_KEY, CURRENT_CACHE_VERSION);
-    }
+Object.defineProperty(window, 'prefetchPaused', {
+  get: () => prefetchPaused,
+  set: (v) => { prefetchPaused = !!v; },
+  configurable: true
+});
 
-    // Safely iterate backwards to handle dynamic item deletion correctly
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith('lyric_cache_')) {
-        const stanzaText = key.replace('lyric_cache_', '');
-        const val = localStorage.getItem(key);
-        if (val) {
-          try {
-            const parsed = JSON.parse(val);
-            // Self-healing: Purge empty, incomplete, or corrupted cache records automatically
-            if (parsed && typeof parsed === 'object' && parsed.translation && parsed.translation.trim().length > 0) {
-              analysisCache[stanzaText] = parsed;
-            } else {
-              console.warn(`[Cache Init] Purging invalid/empty cache entry for: "${stanzaText.substring(0, 30)}..."`);
-              localStorage.removeItem(key);
-            }
-          } catch (err) {
-            console.warn(`[Cache Init] Purging corrupted JSON cache entry for: "${stanzaText.substring(0, 30)}..."`);
-            localStorage.removeItem(key);
-          }
-        }
-      }
-    }
-    console.log(`[Cache Init] Loaded ${Object.keys(analysisCache).length} stanzas into in-memory cache.`);
-  } catch (e) {
-    console.error("Failed to initialize analysisCache from localStorage:", e);
-  }
+function escapeHTML(str) {
+  if (typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // Clear any active background pre-fetching queues (prevents overlapping fetch loops)
@@ -196,12 +167,12 @@ function startPrefetchingQueue(songKey) {
     
     // If the active prefetching song has changed, terminate this loop!
     if (activePrefetchSongKey !== songKey) {
-      console.log(`[Pre-fetch Queue] Terminating obsolete queue loop for: "${songTitle}"`);
+      console.debug(`[Pre-fetch Queue] Terminating obsolete queue loop for: "${songTitle}"`);
       return;
     }
 
     if (queue.length === 0) {
-      console.log(`[Pre-fetch Queue] Completed pre-fetching for: "${songTitle}"`);
+      console.debug(`[Pre-fetch Queue] Completed pre-fetching for: "${songTitle}"`);
       updatePrefetchUI(songKey);
       return;
     }
@@ -218,22 +189,28 @@ function startPrefetchingQueue(songKey) {
 
       const textEl = document.getElementById('prefetchStatusText');
       if (textEl) {
-        textEl.innerHTML = `<span style="animation: pulse 1.5s infinite;">⏳ ИИ переводит и анализирует смысл названия "${currentItem.songTitle}"...</span>`;
+        textEl.innerHTML = `<span style="animation: pulse 1.5s infinite;">⏳ ИИ переводит и анализирует смысл названия "${escapeHTML(currentItem.songTitle)}"...</span>`;
       }
 
       try {
-        console.log(`[Pre-fetch Queue] Running background fetch for song meaning: "${currentItem.songTitle}"`);
+        console.debug(`[Pre-fetch Queue] Running background fetch for song meaning: "${currentItem.songTitle}"`);
         const aiData = await fetchGeminiSongMeaning(currentItem.songTitle, currentItem.artistName);
         
         if (activePrefetchSongKey !== songKey) {
-          console.log(`[Pre-fetch Queue] Song changed during meaning fetch. Discarding result.`);
+          console.debug(`[Pre-fetch Queue] Song changed during meaning fetch. Discarding result.`);
           return;
         }
 
         setCachedSongMeaning(currentItem.songTitle, currentItem.artistName, aiData);
-        console.log(`[Pre-fetch Queue] Title meaning cached successfully: "${currentItem.songTitle}"`);
+        console.debug(`[Pre-fetch Queue] Title meaning cached successfully: "${currentItem.songTitle}"`);
       } catch (error) {
         console.warn(`[Pre-fetch Queue] Failed to fetch title meaning:`, error);
+        if (!hasAPIKey() || /\b(401|402)\b|API key/i.test(error?.message || '')) {
+          prefetchPaused = true;
+          clearPrefetchQueue();
+          updatePrefetchUI(songKey);
+          return;
+        }
       }
 
       updatePrefetchUI(songKey);
@@ -266,12 +243,12 @@ function startPrefetchingQueue(songKey) {
     }
 
     try {
-      console.log(`[Pre-fetch Queue] Running background fetch for: "${stanzaText.substring(0, 30)}..."`);
+      console.debug(`[Pre-fetch Queue] Running background fetch for: "${stanzaText.substring(0, 30)}..."`);
       const aiData = await fetchGeminiAnalysis(stanzaText, artistName, songTitle);
       
       // If the song changed while we were awaiting the API call, discard the result and terminate!
       if (activePrefetchSongKey !== songKey) {
-        console.log(`[Pre-fetch Queue] Song changed during API fetch. Discarding result for: "${songTitle}"`);
+        console.debug(`[Pre-fetch Queue] Song changed during API fetch. Discarding result for: "${songTitle}"`);
         return;
       }
 
@@ -279,9 +256,13 @@ function startPrefetchingQueue(songKey) {
       analysisCache[stanzaText] = aiData;
       setCachedAnalysis(stanzaText, aiData);
 
-      console.log(`[Pre-fetch Queue] Cached successfully: "${stanzaText.substring(0, 30)}..."`);
+      console.debug(`[Pre-fetch Queue] Cached successfully: "${stanzaText.substring(0, 30)}..."`);
     } catch (error) {
       console.warn(`[Pre-fetch Queue] Failed to fetch stanza: "${stanzaText.substring(0, 30)}...":`, error);
+      if (!hasAPIKey() || /\b(401|402)\b|API key/i.test(error?.message || '')) {
+        prefetchPaused = true;
+        clearPrefetchQueue();
+      }
     }
 
     // Clean up current pulsing class
@@ -308,3 +289,4 @@ if (typeof window !== 'undefined') {
   window.updatePrefetchUI = updatePrefetchUI;
   window.startPrefetchingQueue = startPrefetchingQueue;
 }
+})();

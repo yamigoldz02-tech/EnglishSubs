@@ -2,6 +2,7 @@
 // @AI-SECTION: EVENTS_MANAGER
 /// <reference path="./types.js" />
 // UI Event Listeners Manager
+(function () {
 function setupEventListeners() {
   
   // Logo brand click -> go to Dashboard welcome hub
@@ -137,13 +138,14 @@ function setupEventListeners() {
         feedbackEl.style.background = 'rgba(16, 185, 129, 0.15)';
         feedbackEl.style.border = '1px solid rgba(16, 185, 129, 0.3)';
         feedbackEl.style.color = '#10b981';
-        feedbackEl.innerHTML = `🎉 Excellent! You heard and wrote the phrase perfectly! It's been added to your activity score.`;
+        feedbackEl.textContent = '🎉 Отлично! Вы услышали и записали фразу абсолютно точно! Активность учтена.';
       } else {
+        const safeOrig = typeof window.escapeHTML === 'function' ? window.escapeHTML(activeDictationOriginal) : String(activeDictationOriginal || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         feedbackEl.style.display = 'block';
         feedbackEl.style.background = 'rgba(239, 68, 68, 0.15)';
         feedbackEl.style.border = '1px solid rgba(239, 68, 68, 0.3)';
         feedbackEl.style.color = '#ef4444';
-        feedbackEl.innerHTML = `❌ Unfortunately, there are some mistakes. Try again!<br><span style="display:inline-block; margin-top:0.4rem; font-size:0.9rem; opacity:0.85; color:var(--text-main);">Correct answer: <strong style="color:var(--accent-spotify);">${activeDictationOriginal}</strong></span>`;
+        feedbackEl.innerHTML = `❌ Есть небольшие ошибки. Попробуйте ещё раз!<br><span style="display:inline-block; margin-top:0.4rem; font-size:0.9rem; opacity:0.85; color:var(--text-main);">Правильный ответ: <strong style="color:var(--accent-spotify);">${safeOrig}</strong></span>`;
       }
     });
   }
@@ -164,10 +166,12 @@ function setupEventListeners() {
       
       if (isSongFavorite(currentSongKey)) {
         favoriteToggleBtn.classList.add('active');
-        favoriteToggleBtn.title = 'Remove from favorites';
+        favoriteToggleBtn.title = 'Удалить из избранного';
+        favoriteToggleBtn.setAttribute('aria-label', 'Удалить из избранного');
       } else {
         favoriteToggleBtn.classList.remove('active');
-        favoriteToggleBtn.title = 'Add to favorites';
+        favoriteToggleBtn.title = 'Добавить в избранное';
+        favoriteToggleBtn.setAttribute('aria-label', 'Добавить в избранное');
       }
 
       // Auto-cache song metadata on favorite toggle for reliable dashboard rendering
@@ -204,7 +208,7 @@ function setupEventListeners() {
   }
 
   // Close sidebar buttons
-  const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+  const closeSidebarBtn = document.getElementById('closeBtn') || document.getElementById('closeSidebarBtn');
   const scrimOverlay = document.getElementById('scrimOverlay');
   if (closeSidebarBtn && typeof closeSidebar === 'function') {
     closeSidebarBtn.addEventListener('click', closeSidebar);
@@ -459,8 +463,9 @@ function setupEventListeners() {
         e.shiftKey === !!hotkey.shift &&
         e.code === hotkey.code
       ) {
-        const isTyping = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
-        const isInsideNotebook = e.target.closest('#notebookModal') !== null;
+        const targetEl = e.target instanceof Element ? e.target : null;
+        const isTyping = targetEl ? (targetEl.tagName === 'INPUT' || targetEl.tagName === 'TEXTAREA') : false;
+        const isInsideNotebook = targetEl ? (targetEl.closest('#notebookModal') !== null) : false;
         // If they are actively typing and the shortcut does not require any modifier, ignore it
         // EXCEPT when the focus is inside the notebook itself (so they can toggle it closed).
         if (isTyping && !hotkey.ctrl && !hotkey.alt && !hotkey.shift && !isInsideNotebook) return;
@@ -617,7 +622,7 @@ function setupEventListeners() {
       const speedTog = document.getElementById('videoAutoAccelerateToggle');
       if (speedTog) localStorage.setItem('galaxy_video_2x', speedTog.checked ? 'true' : 'false');
       
-      apiStatusMessage.textContent = 'Settings успешно сохранены!';
+      apiStatusMessage.textContent = 'Настройки успешно сохранены!';
       apiStatusMessage.style.display = 'block';
       apiStatusMessage.className = 'modal-status success';
       
@@ -660,6 +665,14 @@ function setupEventListeners() {
         document.body.classList.remove('no-blur-mode');
       }
 
+      localStorage.removeItem('galaxy_video_2x');
+      const speedTog = document.getElementById('videoAutoAccelerateToggle');
+      if (speedTog) speedTog.checked = false;
+
+      localStorage.removeItem('theme');
+      document.body.classList.remove('light-theme', 'warm-theme', 'gray-theme');
+      updateThemeIcons('dark');
+
       apiStatusMessage.textContent = 'Все настройки сброшены по умолчанию!';
       apiStatusMessage.style.display = 'block';
       apiStatusMessage.className = 'modal-status success';
@@ -679,11 +692,14 @@ function setupEventListeners() {
       'user_api_key',
       'personal_categories',
       'personal_custom_categories',
+      'personal_hidden_categories',
       'personal_dictionary',
+      'my_personal_dictionary',
       'galaxy_dictionary_capitalize',
       'galaxy_notebook_hotkey',
       'galaxy_notebook_mouse_trigger',
       'galaxy_gpu_saving',
+      'galaxy_video_2x',
       'theme',
       'galaxy_study_session_queue',
       'galaxy_study_session_total',
@@ -696,7 +712,18 @@ function setupEventListeners() {
       'galaxy_custom_note_folders',
       'grammar_rules',
       'dict_size_prefs',
-      'addWord_smartInput_settings'
+      'addWord_smartInput_settings',
+      'lyric_user_xp',
+      'lyric_streak_days',
+      'lyric_last_study_date',
+      'daily_study_tracker',
+      'daily_goals_settings',
+      'custom_irregular_verbs',
+      'irreg_verb_mastery',
+      'deleted_irregular_verbs',
+      'irreg_trainer_prefs',
+      'galaxy_irregular_custom',
+      'galaxy_irregular_learned'
     ];
 
     if (exportBackupBtn) {
@@ -735,7 +762,7 @@ function setupEventListeners() {
           setTimeout(() => URL.revokeObjectURL(url), 10000);
 
           if (backupStatusMessage) {
-            backupStatusMessage.textContent = 'Yesнные экспортированы!';
+            backupStatusMessage.textContent = 'Данные экспортированы!';
             backupStatusMessage.style.display = 'block';
             backupStatusMessage.className = 'modal-status success';
             setTimeout(() => { backupStatusMessage.style.display = 'none'; }, 3000);
@@ -743,7 +770,7 @@ function setupEventListeners() {
         } catch (err) {
           console.error('Backup export failed:', err);
           if (backupStatusMessage) {
-            backupStatusMessage.textContent = 'Error экспорта данных!';
+            backupStatusMessage.textContent = 'Ошибка экспорта данных!';
             backupStatusMessage.style.display = 'block';
             backupStatusMessage.className = 'modal-status error';
           }
@@ -784,7 +811,7 @@ function setupEventListeners() {
             }
 
             if (backupStatusMessage) {
-              backupStatusMessage.textContent = 'Success! Страница перезагружается...';
+              backupStatusMessage.textContent = 'Успешно! Страница перезагружается...';
               backupStatusMessage.style.display = 'block';
               backupStatusMessage.className = 'modal-status success';
             }
@@ -796,7 +823,7 @@ function setupEventListeners() {
           } catch (err) {
             console.error('Backup import failed:', err);
             if (backupStatusMessage) {
-              backupStatusMessage.textContent = `Error: ${err.message || 'неверный формат JSON'}`;
+              backupStatusMessage.textContent = `Ошибка: ${err.message || 'неверный формат JSON'}`;
               backupStatusMessage.style.display = 'block';
               backupStatusMessage.className = 'modal-status error';
             }
@@ -900,7 +927,7 @@ function setupEventListeners() {
     editLyricsBtn.addEventListener('click', () => {
       const song = songsData[currentSongKey];
       if (!song) {
-        alert("Сначала выберите или найдите песню для редактирования!");
+        if (window.showToast) window.showToast("Сначала выберите или найдите песню для редактирования!", 'info');
         return;
       }
       
@@ -926,13 +953,13 @@ function setupEventListeners() {
     saveEditLyricsBtn.addEventListener('click', () => {
       const newText = editLyricsTextarea.value.trim();
       if (!newText) {
-        alert("Пожалуйста, введите текст песни!");
+        if (window.showToast) window.showToast("Пожалуйста, введите текст песни!", 'error');
         return;
       }
 
       const segmented = segmentLyricsIntoStanzas(newText);
       if (segmented.length === 0) {
-        alert("Не удалось распознать куплеты. Убедитесь, что текст не пустой!");
+        if (window.showToast) window.showToast("Не удалось распознать куплеты. Убедитесь, что текст не пустой!", 'error');
         return;
       }
 
@@ -953,19 +980,32 @@ function setupEventListeners() {
   const closeNavBtn = document.getElementById('closeHeaderNavBtn');
 
   window.openHeaderNav = function() {
+    const navbar = document.getElementById('appNavbar');
+    if (navbar) navbar.classList.add('nav-menu-open');
     if (navDropdown) {
       navDropdown.style.display = 'flex';
       navDropdown.style.flexDirection = 'column';
     }
     if (navBackdrop) navBackdrop.style.display = 'block';
     if (menuBtn) menuBtn.classList.add('active');
+    document.documentElement.classList.add('modal-open');
+    document.body.classList.add('modal-open');
   };
 
   window.closeHeaderNav = function(e) {
     if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+    const navbar = document.getElementById('appNavbar');
+    if (navbar) navbar.classList.remove('nav-menu-open');
     if (navDropdown) navDropdown.style.display = 'none';
     if (navBackdrop) navBackdrop.style.display = 'none';
     if (menuBtn) menuBtn.classList.remove('active');
+    const anyModalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(
+      m => m.style.display && m.style.display !== 'none' && !m.classList.contains('video-modal-minimized')
+    );
+    if (!anyModalOpen) {
+      document.documentElement.classList.remove('modal-open');
+      document.body.classList.remove('modal-open');
+    }
   };
 
   window.toggleHeaderNav = function(e) {
@@ -1055,7 +1095,7 @@ function setupEventListeners() {
     }
   });
 
-  // ESC key closes mobile search or header menu
+  // ESC key closes mobile search, header menu, or topmost active modal
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (typeof window.closeMobileSearch === 'function') {
@@ -1064,6 +1104,13 @@ function setupEventListeners() {
       if (typeof window.closeHeaderNav === 'function') {
         window.closeHeaderNav();
       }
+      const customDialog = document.getElementById('customDialogModal');
+      if (customDialog && customDialog.style.display && customDialog.style.display !== 'none') {
+        return;
+      }
+      if (typeof window.closeTopmostModal === 'function') {
+        window.closeTopmostModal();
+      }
     }
   });
 }
@@ -1071,3 +1118,4 @@ function setupEventListeners() {
 
 // Backward Compatibility
 window.setupEventListeners = setupEventListeners;
+})();

@@ -13,6 +13,7 @@
  * @AI-SECTION: DICT_MANUAL_ADD_MODALS
  */
 
+(function () {
 const SMART_INPUT_SETTINGS_KEY = 'addWord_smartInput_settings';
 
 /**
@@ -121,9 +122,9 @@ function setupManualAddModals() {
       const inputRusEl = /** @type {HTMLInputElement|null} */ (document.getElementById('manualWordRus'));
       const saveBtnEl = document.getElementById('saveManualWordBtn');
       
-      if (titleEl) titleEl.textContent = '➕ Add word manually';
-      if (labelEngEl) labelEngEl.textContent = 'English Word:';
-      if (labelRusEl) labelRusEl.textContent = 'Russian Translation:';
+      if (titleEl) titleEl.textContent = '➕ Добавить слово вручную';
+      if (labelEngEl) labelEngEl.textContent = 'Английское слово:';
+      if (labelRusEl) labelRusEl.textContent = 'Русский перевод:';
       if (inputEngEl) {
         inputEngEl.value = '';
         inputEngEl.placeholder = 'например, apple';
@@ -132,7 +133,7 @@ function setupManualAddModals() {
         inputRusEl.value = '';
         inputRusEl.placeholder = 'например, яблоко';
       }
-      if (saveBtnEl) saveBtnEl.textContent = 'Save слово';
+      if (saveBtnEl) saveBtnEl.textContent = 'Сохранить слово';
       
       if (typeof window.populateCategorySelectors === 'function') {
         window.populateCategorySelectors();
@@ -854,3 +855,4 @@ if (document.readyState === 'loading') {
 window.handleSmartInput = handleSmartInput;
 window.updateSmartInputUI = updateSmartInputUI;
 window.setupManualAddModals = setupManualAddModals;
+})();

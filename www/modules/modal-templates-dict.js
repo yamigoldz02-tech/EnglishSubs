@@ -9,7 +9,8 @@
  * ============================================================================
  */
 
-export const DICT_MODALS_HTML = `
+(function () {
+const DICT_MODALS_HTML = `
   <!-- Dictionary Modal -->
   <div class="modal-overlay" id="dictionaryModal" style="display: none; z-index: 10000;">
     <div class="modal-card" id="dictionaryModalCard" style="max-width: 480px; width: 90%; height: 68vh; min-height: 480px; max-height: 72vh; display: flex; flex-direction: column;">
@@ -36,6 +37,7 @@ export const DICT_MODALS_HTML = `
       <div class="dict-tabs">
         <button class="dict-tab active" id="dictTabPersonal">Мой словарь</button>
         <button class="dict-tab" id="dictTabEssential">Частотный Топ-1000</button>
+        <button class="dict-tab" id="dictTabIrregular">Непр. глаголы</button>
       </div>
 
       <div class="modal-body" style="display: flex; flex-direction: column; gap: 0.75rem; overflow: hidden; padding: 1.5rem; flex-grow: 1; min-height: 0; box-sizing: border-box;">
@@ -145,7 +147,7 @@ export const DICT_MODALS_HTML = `
           <div class="dict-bottom-actions" style="margin-top: auto; flex-shrink: 0; width: 100%; padding-top: 6px;">
             <button class="modal-btn" id="startTrainingFromDictBtn">
               <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-              <span>Начать тренировку (Training)</span>
+              <span>Начать тренировку</span>
             </button>
           </div>
         </div>
@@ -179,7 +181,7 @@ export const DICT_MODALS_HTML = `
                 <div id="learnProgressBar" style="width: 10%; height: 100%; background: var(--accent-spotify); border-radius: 3px; transition: width 0.3s ease;"></div>
               </div>
             </div>
-            <button id="exitLearnGameBtn" class="modal-btn secondary-btn" style="font-size: 0.72rem; padding: 5px 12px; border-radius: 20px; outline: none; margin: 0; flex-shrink: 0; cursor: pointer;">✕ Log Out</button>
+            <button id="exitLearnGameBtn" class="modal-btn secondary-btn" style="font-size: 0.72rem; padding: 5px 12px; border-radius: 20px; outline: none; margin: 0; flex-shrink: 0; cursor: pointer;">✕ Выйти</button>
           </div>
 
           <!-- Question Area -->
@@ -217,11 +219,11 @@ export const DICT_MODALS_HTML = `
 
   <!-- Training Modal -->
   <div class="modal-overlay" id="trainingModal" style="display: none; z-index: 10050;">
-    <div class="modal-card" id="trainingModalCard" style="max-width: 480px; width: 90%; height: 75vh; min-height: 600px; max-height: 85vh; display: flex; flex-direction: column; box-sizing: border-box;">
+    <div class="modal-card" id="trainingModalCard" style="max-width: 480px; width: 90%; height: 75vh; min-height: min(600px, 85vh); max-height: 85vh; display: flex; flex-direction: column; box-sizing: border-box;">
       <div class="modal-header" style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; width: 100%; box-sizing: border-box; padding-bottom: 8px; gap: 10px; border-bottom: none !important;">
         <h3 style="margin: 0; font-weight: 700; color: var(--text-main); font-size: 1.05rem; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 auto; min-width: 0; padding-right: 12px;">
           <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
-          <span>Training (<span id="trainingCategoryLabel" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;">Все слова</span>)</span>
+          <span>Тренировка (<span id="trainingCategoryLabel" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;">Все слова</span>)</span>
         </h3>
         <div style="display: flex; align-items: center; flex-shrink: 0; gap: 8px; min-width: max-content;">
           <button id="trainingExpandWidthBtn" title="Расширить по ширине" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); color: var(--text-sub); border-radius: 8px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.8rem; transition: all 0.2s; outline: none; flex-shrink: 0;">
@@ -247,7 +249,7 @@ export const DICT_MODALS_HTML = `
         <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-sub); text-transform: uppercase; letter-spacing: 0.5px;">Параметры:</span>
         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
           <select id="trainingFolderSelect" class="premium-micro-select" style="font-size: 0.72rem; padding: 3px 8px; border-radius: 12px; height: 26px; border: 1px solid var(--border-glass); outline: none;" title="Папка для тренировки">
-            <option value="Все слова">All Folders</option>
+            <option value="Все слова">Все папки</option>
           </select>
           <select id="trainingTypeSelect" class="premium-micro-select" style="font-size: 0.72rem; padding: 3px 8px; border-radius: 12px; height: 26px; border: 1px solid var(--border-glass); outline: none;">
             <option value="all">Всё подряд</option>
@@ -310,7 +312,7 @@ export const DICT_MODALS_HTML = `
                 <button id="cardPracticeBtn" title="Практика в диалоге" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25); color: var(--accent-spotify); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; outline: none; flex-shrink: 0; box-shadow: var(--shadow-sm);">
                   <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
                 </button>
-                <button id="cardEditBtnFront" title="Edit слово/фразу" style="background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.25); color: #818cf8; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; outline: none; flex-shrink: 0; box-shadow: var(--shadow-sm);">
+                <button id="cardEditBtnFront" title="Редактировать слово/фразу" style="background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.25); color: #818cf8; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; outline: none; flex-shrink: 0; box-shadow: var(--shadow-sm);">
                   <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                 </button>
               </div>
@@ -332,7 +334,7 @@ export const DICT_MODALS_HTML = `
                   <button id="cardPracticeBtnBack" title="Практика в диалоге" style="display: none; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25); color: var(--accent-spotify); border-radius: 50%; width: 32px; height: 32px; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; outline: none; flex-shrink: 0; box-shadow: var(--shadow-sm);">
                     <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
                   </button>
-                  <button id="cardEditBtnBack" title="Edit слово/фразу" style="background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.25); color: #818cf8; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; outline: none; flex-shrink: 0; box-shadow: var(--shadow-sm);">
+                  <button id="cardEditBtnBack" title="Редактировать слово/фразу" style="background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.25); color: #818cf8; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; outline: none; flex-shrink: 0; box-shadow: var(--shadow-sm);">
                     <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                   </button>
                 </div>
@@ -483,7 +485,7 @@ export const DICT_MODALS_HTML = `
         <!-- Smart Input Settings -->
         <div style="border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; overflow: hidden;">
           <button id="addWordSettingsToggle" style="width: 100%; background: rgba(255,255,255,0.03); border: none; padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; outline: none; color: var(--text-sub); font-size: 0.75rem; font-weight: 600; transition: background 0.2s;">
-            <span style="display: flex; align-items: center; gap: 6px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings умного ввода</span></span>
+            <span style="display: flex; align-items: center; gap: 6px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Настройки умного ввода</span></span>
             <span id="addWordSettingsChevron" style="font-size: 0.65rem; transition: transform 0.25s;">▼</span>
           </button>
           <div id="addWordSettingsPanel" style="display: none; padding: 10px 14px 12px; background: rgba(0,0,0,0.15); flex-direction: column; gap: 10px;">
@@ -597,3 +599,4 @@ export const DICT_MODALS_HTML = `
 if (typeof window !== 'undefined') {
   window.DICT_MODALS_HTML = DICT_MODALS_HTML;
 }
+})();

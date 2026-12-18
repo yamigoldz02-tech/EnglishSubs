@@ -8,6 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const { spawnSync } = require('child_process');
 
 let hasErrors = false;
@@ -54,6 +55,28 @@ for (const file of jsFiles) {
     hasErrors = true;
   }
 }
+
+// Also validate all non-module <script> files referenced in index.html using classic script mode (catches stray import/export)
+if (fs.existsSync(htmlPath)) {
+  const indexHtmlContent = fs.readFileSync(htmlPath, 'utf8');
+  const scriptTagRegex = /<script\b([^>]*)src=["']([^"'?]+)[^"']*["'][^>]*>/gi;
+  let scriptMatch;
+  while ((scriptMatch = scriptTagRegex.exec(indexHtmlContent)) !== null) {
+    const attrs = scriptMatch[1] || '';
+    const scriptRel = scriptMatch[2];
+    if (/type\s*=\s*["']module["']/i.test(attrs)) continue;
+    const scriptFull = path.join(__dirname, scriptRel);
+    if (!fs.existsSync(scriptFull)) continue;
+    try {
+      const code = fs.readFileSync(scriptFull, 'utf8');
+      new vm.Script(code, { filename: scriptRel });
+    } catch (vmErr) {
+      console.error(`  ❌ Classic Script Parse Error (missing IIFE / stray export or import?) in ${scriptRel}:\n${vmErr.message}`);
+      hasErrors = true;
+    }
+  }
+}
+
 if (!hasErrors) console.log('  ✔ All JavaScript files passed syntax validation!\n');
 
 // ----------------------------------------------------------------
@@ -170,7 +193,7 @@ try {
   let orphans = 0;
   for (const file of [...moduleFiles, ...cssFiles]) {
     const filename = path.basename(file);
-    if (filename === 'types.js') continue;
+    if (filename === 'types.js' || filename === 'sparks.css') continue;
     
     if (!htmlContent.includes(filename)) {
       console.error(`  ❌ Orphaned file found: ${path.relative(__dirname, file)} is NOT linked in index.html!`);
@@ -415,10 +438,18 @@ try {
 console.log(`[Test 14/${TOTAL_TESTS}] Heuristic scanning for dead global functions...`);
 try {
   const moduleFiles = getProjectFiles(path.join(__dirname, 'modules'), ['.js']);
-  const allJsAndHtml = [...moduleFiles, path.join(__dirname, 'app.js'), path.join(__dirname, 'index.html')]
+  const allJsAndHtml = [
+    ...moduleFiles,
+    path.join(__dirname, 'app.js'),
+    path.join(__dirname, 'app-back-button.js'),
+    path.join(__dirname, 'sync-manager.js'),
+    path.join(__dirname, 'index.html'),
+    path.join(__dirname, 'sparks.html')
+  ]
     .map(f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '').join('\n');
   
   let deadFound = 0;
+  const deadNames = [];
   
   for (const file of moduleFiles) {
     const fileContent = fs.readFileSync(file, 'utf8');
@@ -433,10 +464,15 @@ try {
       
       if (mentions <= 1) {
          deadFound++;
+         deadNames.push(funcName);
       }
     }
   }
-  console.log('  ✔ Global functions registry scanned and verified!\n');
+  if (deadFound > 0) {
+    console.log(`  ℹ️  Found ${deadFound} unreferenced window.* binding(s): ${deadNames.slice(0, 8).join(', ')}\n`);
+  } else {
+    console.log('  ✔ Global functions registry scanned and verified!\n');
+  }
 } catch (err) {
   console.error(`  ❌ Dead function check failed: ${err.message}`);
 }

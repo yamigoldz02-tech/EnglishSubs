@@ -1,9 +1,10 @@
 // @ts-check
 // @AI-SECTION: LYRICS_API
 /// <reference path="./types.js" />
-export const csvSongs = [];
+(function () {
+const csvSongs = [];
 // RFC-compliant safe CSV parser
-export function parseCSV(text) {
+function parseCSV(text) {
   const lines = [];
   let row = [""];
   let inQuotes = false;
@@ -40,7 +41,7 @@ export function parseCSV(text) {
 }
 
 // Convert CSV rows to structured track metadata index
-export function loadCSVSongs(csvText) {
+function loadCSVSongs(csvText) {
   try {
     const parsedRows = parseCSV(csvText);
     if (parsedRows.length <= 1) return;
@@ -74,8 +75,8 @@ export function loadCSVSongs(csvText) {
       
       let art = 'M';
       if (artistName) {
-        const parts = artistName.split(' ');
-        art = parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : parts[0].substring(0, 2).toUpperCase();
+        const parts = artistName.trim().split(/\s+/).filter(Boolean);
+        art = parts.length > 1 && parts[1] ? (parts[0][0] + parts[1][0]).toUpperCase() : (parts[0] || 'M').substring(0, 2).toUpperCase();
       }
       
       csvSongs.push({
@@ -94,7 +95,7 @@ export function loadCSVSongs(csvText) {
 }
 
 // Help clean artist/title to avoid search misses
-export function cleanQueryTerm(term) {
+function cleanQueryTerm(term) {
   return term
     .replace(/\s*-\s*(Remastered|Remaster|Live|Single|Acoustic|Radio Edit|EP Version|Album Version|Bonus Track).*$/i, '')
     .replace(/\s*\(feat\..*?\)/i, '')
@@ -106,31 +107,13 @@ export function cleanQueryTerm(term) {
 
 // Fetch official lyrics dynamically with LRCLIB & Lyrics.ovh fallbacks
 // Fetch official lyrics dynamically with multiple fallback providers including Genius & AI
-export async function fetchLyrics(artist, title) {
+async function fetchLyrics(artist, title) {
   const cleanArtist = cleanQueryTerm(artist);
   const cleanTitle = cleanQueryTerm(title);
   
   console.debug(`[Lyrics Fetch] Searching lyrics for: "${cleanArtist} - ${cleanTitle}" (Original: "${artist} - ${title}")`);
   
-  // 1. Try LRCLIB exact lookup
-  try {
-    const url = `https://lrclib.net/api/lookup?artist=${encodeURIComponent(cleanArtist)}&track=${encodeURIComponent(cleanTitle)}`;
-    const response = await fetch(url);
-    if (response.ok) {
-      const data = await response.json();
-      if (data && data.plainLyrics) {
-        console.debug("[Lyrics Fetch] Found exact plain lyrics on LRCLIB");
-        return data.plainLyrics;
-      } else if (data && data.syncedLyrics) {
-        console.debug("[Lyrics Fetch] Found exact synced lyrics on LRCLIB");
-        return data.syncedLyrics.replace(/\[\d{2}:\d{2}\.\d{2,3}\]/g, '').trim();
-      }
-    }
-  } catch (err) {
-    console.warn("[Lyrics Fetch] LRCLIB exact lookup failed:", err);
-  }
-  
-  // 2. Try LRCLIB fuzzy search using specific track & artist names
+  // 1. Try LRCLIB fuzzy search using specific track & artist names
   try {
     const url = `https://lrclib.net/api/search?track_name=${encodeURIComponent(cleanTitle)}&artist_name=${encodeURIComponent(cleanArtist)}`;
     const response = await fetch(url);
@@ -301,14 +284,14 @@ async function fetchAILyrics(artist, title) {
     
     if (response.ok) {
       const resJson = await response.json();
-      lyricsText = resJson.choices[0].message.content;
+      lyricsText = resJson?.choices?.[0]?.message?.content || "";
     }
   } else {
     // Google Gemini API
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${currentApiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': currentApiKey },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         safetySettings: [
@@ -322,7 +305,7 @@ async function fetchAILyrics(artist, title) {
     
     if (response.ok) {
       const resJson = await response.json();
-      lyricsText = resJson.candidates[0].content.parts[0].text;
+      lyricsText = resJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
     }
   }
   
@@ -337,7 +320,7 @@ async function fetchAILyrics(artist, title) {
 }
 
 // Group song lines into semantic 3-4 line stanzas
-export function segmentLyricsIntoStanzas(rawLyrics) {
+function segmentLyricsIntoStanzas(rawLyrics) {
   let cleaned = rawLyrics
     .replace(/\r\n/g, '\n')
     .replace(/Paroles de .* par .*/gi, '')
@@ -409,3 +392,4 @@ window.cleanQueryTerm = cleanQueryTerm;
 window.fetchLyrics = fetchLyrics;
 window.segmentLyricsIntoStanzas = segmentLyricsIntoStanzas;
 window.csvSongs = csvSongs;
+})();

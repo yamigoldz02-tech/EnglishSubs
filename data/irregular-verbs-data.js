@@ -1082,33 +1082,146 @@ window.REFERENCE_IRREGULAR_VERBS = [
     "translation": "снимать со счета, изымать",
     "group": "all",
     "example": "He withdrew money from ATM."
+  },
+  {
+    "v1": "lay",
+    "v2": "laid",
+    "v3": "laid",
+    "translation": "класть, положить",
+    "group": "top60",
+    "example": "She laid the book on the table."
+  },
+  {
+    "v1": "dream",
+    "v2": "dreamt / dreamed",
+    "v3": "dreamt / dreamed",
+    "translation": "мечтать, видеть сны",
+    "group": "top60",
+    "example": "I dreamt about travelling around the world."
+  },
+  {
+    "v1": "feed",
+    "v2": "fed",
+    "v3": "fed",
+    "translation": "кормить",
+    "group": "top60",
+    "example": "Have you fed the cat yet?"
+  },
+  {
+    "v1": "seek",
+    "v2": "sought",
+    "v3": "sought",
+    "translation": "искать, добиваться",
+    "group": "all",
+    "example": "They sought shelter from the storm."
+  },
+  {
+    "v1": "bear",
+    "v2": "bore",
+    "v3": "born / borne",
+    "translation": "выдерживать, выносить, рождать",
+    "group": "all",
+    "example": "She bore the responsibility with dignity."
+  },
+  {
+    "v1": "quit",
+    "v2": "quit",
+    "v3": "quit",
+    "translation": "бросать, прекращать, уходить",
+    "group": "top60",
+    "example": "He quit smoking two years ago."
+  },
+  {
+    "v1": "prove",
+    "v2": "proved",
+    "v3": "proven / proved",
+    "translation": "доказывать",
+    "group": "all",
+    "example": "The theory was proven right."
+  },
+  {
+    "v1": "mistake",
+    "v2": "mistook",
+    "v3": "mistaken",
+    "translation": "ошибаться, принимать за другого",
+    "group": "all",
+    "example": "I mistook him for his brother."
+  },
+  {
+    "v1": "overcome",
+    "v2": "overcame",
+    "v3": "overcome",
+    "translation": "преодолевать",
+    "group": "all",
+    "example": "She overcame all difficulties."
+  },
+  {
+    "v1": "awake",
+    "v2": "awoke",
+    "v3": "awoken",
+    "translation": "просыпаться, будить",
+    "group": "all",
+    "example": "He awoke early in the morning."
+  },
+  {
+    "v1": "fit",
+    "v2": "fit / fitted",
+    "v3": "fit / fitted",
+    "translation": "подходить (по размеру)",
+    "group": "all",
+    "example": "This jacket fits you perfectly."
+  },
+  {
+    "v1": "upset",
+    "v2": "upset",
+    "v3": "upset",
+    "translation": "расстраивать, огорчать",
+    "group": "all",
+    "example": "The news upset everyone."
   }
 ];
 
 /**
- * Search irregular verb by any of its forms (V1, V2, V3)
+ * Search irregular verb by V1 first (preventing collisions like "lay" V1 vs "lie" V2),
+ * and optionally by V2/V3 forms when v1Only is false.
  * @param {string} word
+ * @param {boolean} [v1Only=false]
  * @returns {any|null}
  */
-window.findIrregularVerb = function(word) {
+window.findIrregularVerb = function(word, v1Only = false) {
   if (!word || typeof word !== 'string') return null;
   const q = word.trim().toLowerCase();
+  if (!q) return null;
   const list = window.irregularVerbsData || [];
+  const refList = window.REFERENCE_IRREGULAR_VERBS || [];
+
+  // Pass 1: Exact V1 match always takes priority
   for (let i = 0; i < list.length; i++) {
     const item = list[i];
-    if (item.v1 && item.v1.toLowerCase() === q) return item;
-    const v2Parts = item.v2 ? item.v2.toLowerCase().split(/\s*\/\s*/) : [];
-    if (v2Parts.includes(q)) return item;
-    const v3Parts = item.v3 ? item.v3.toLowerCase().split(/\s*\/\s*/) : [];
-    if (v3Parts.includes(q)) return item;
+    if (item && item.v1 && item.v1.toLowerCase() === q) return item;
   }
-  const refList = window.REFERENCE_IRREGULAR_VERBS || [];
   for (let i = 0; i < refList.length; i++) {
     const item = refList[i];
-    if (item.v1 && item.v1.toLowerCase() === q) return item;
-    const v2Parts = item.v2 ? item.v2.toLowerCase().split(/\s*\/\s*/) : [];
+    if (item && item.v1 && item.v1.toLowerCase() === q) return item;
+  }
+
+  if (v1Only) return null;
+
+  // Pass 2: Match V2 or V3 variants
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    if (!item) continue;
+    const v2Parts = item.v2 ? item.v2.toLowerCase().split(/\s*[\/,]\s*/) : [];
     if (v2Parts.includes(q)) return item;
-    const v3Parts = item.v3 ? item.v3.toLowerCase().split(/\s*\/\s*/) : [];
+    const v3Parts = item.v3 ? item.v3.toLowerCase().split(/\s*[\/,]\s*/) : [];
+    if (v3Parts.includes(q)) return item;
+  }
+  for (let i = 0; i < refList.length; i++) {
+    const item = refList[i];
+    if (!item) continue;
+    const v2Parts = item.v2 ? item.v2.toLowerCase().split(/\s*[\/,]\s*/) : [];
+    if (v2Parts.includes(q)) return item;
+    const v3Parts = item.v3 ? item.v3.toLowerCase().split(/\s*[\/,]\s*/) : [];
     if (v3Parts.includes(q)) return item;
   }
   return null;

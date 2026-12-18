@@ -215,13 +215,29 @@ body.light-theme .brand-icon svg {
   fill: none;
 }
 
-/* Light Theme legacy/low-end systems non-blur fallback override */
+/* Light / Warm / Gray Theme legacy/low-end systems non-blur fallback override */
 body.light-theme.no-blur-mode .sidebar-panel,
 body.light-theme.no-blur-mode .lyrics-board-card,
 body.light-theme.no-blur-mode .song-header,
 body.light-theme.no-blur-mode .navbar {
   background: #ffffff !important;
   border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+body.warm-theme.no-blur-mode .sidebar-panel,
+body.warm-theme.no-blur-mode .lyrics-board-card,
+body.warm-theme.no-blur-mode .song-header,
+body.warm-theme.no-blur-mode .navbar {
+  background: #FAF6ED !important;
+  border-color: rgba(62, 39, 35, 0.1) !important;
+}
+
+body.gray-theme.no-blur-mode .sidebar-panel,
+body.gray-theme.no-blur-mode .lyrics-board-card,
+body.gray-theme.no-blur-mode .song-header,
+body.gray-theme.no-blur-mode .navbar {
+  background: #1f2937 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
 /* Dictionary modal — flex scroll area + clickable footer */
@@ -1349,6 +1365,7 @@ body.light-theme .header-nav-backdrop {
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   z-index: 1050;
+  pointer-events: auto !important;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1681,9 +1698,9 @@ body.light-theme .dict-word-row:hover {
   display: none !important;
 }
 
-/* Widen search input padding so placeholder isn't cut off */
+/* Widen search input padding so placeholder isn't cut off or overlapped by clear button */
 .search-input-wrapper input {
-  padding: 0.6rem 1rem 0.6rem 2.5rem !important;
+  padding: 0.6rem 2.35rem 0.6rem 2.5rem !important;
 }
 
 /* Force single-row layout on desktop screens (>1200px) with balanced centered search bar and no giant voids */

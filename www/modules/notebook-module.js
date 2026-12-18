@@ -41,12 +41,12 @@ function initNotebook() {
       customNoteFolders = [
         {
           id: 'folder_default',
-          name: '📚 My Studies',
+          name: '📚 Моё обучение',
           notes: [
             {
               id: 'note_default',
-              title: 'First Note',
-              content: 'Here you can save your rules, idioms, and any study notes!',
+              title: 'Первая заметка',
+              content: 'Здесь можно хранить правила, идиомы и любые учебные заметки!',
               updatedAt: Date.now()
             }
           ]
@@ -124,18 +124,10 @@ function initNotebook() {
         modal.style.display = 'none';
         
         // Disable scroll lock only if no other major modal is open
-        const rulesModal = document.getElementById('rulesModal');
-        const rulesVisible = rulesModal && rulesModal.style.display === 'flex';
-        const videoCourseModal = document.getElementById('videoCourseModal');
-        const videoCourseVisible = videoCourseModal && videoCourseModal.style.display === 'flex';
-        const dictionaryModal = document.getElementById('dictionaryModal');
-        const dictionaryVisible = dictionaryModal && dictionaryModal.style.display === 'flex';
-        const addWordModal = document.getElementById('addWordModal');
-        const addWordVisible = addWordModal && addWordModal.style.display === 'flex';
-        const addPhraseModal = document.getElementById('addPhraseModal');
-        const addPhraseVisible = addPhraseModal && addPhraseModal.style.display === 'flex';
-        
-        if (!rulesVisible && !videoCourseVisible && !dictionaryVisible && !addWordVisible && !addPhraseVisible) {
+        const anyOpenModal = Array.from(document.querySelectorAll('.modal-overlay')).some(
+          m => m !== modal && m.style.display && m.style.display !== 'none' && !m.classList.contains('video-modal-minimized')
+        );
+        if (!anyOpenModal) {
           document.documentElement.classList.remove('modal-open');
           document.body.classList.remove('modal-open');
           document.body.style.overflow = '';
@@ -522,8 +514,8 @@ function initNotebook() {
         showNoteEditorView(match.folderId, match.note.id);
       });
 
-      const cleanSnippet = match.note.content ? match.note.content.substring(0, 45) + (match.note.content.length > 45 ? '...' : '') : 'No text';
-      const formattedDate = new Date(match.note.updatedAt || Date.now()).toLocaleDateString('en-US', {
+      const cleanSnippet = match.note.content ? match.note.content.substring(0, 45) + (match.note.content.length > 45 ? '...' : '') : 'Нет текста';
+      const formattedDate = new Date(match.note.updatedAt || Date.now()).toLocaleDateString('ru-RU', {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
@@ -532,7 +524,7 @@ function initNotebook() {
 
       item.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; width: 100%;">
-          <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%;">${escapeHTML(match.note.title || 'Untitled')}</span>
+          <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%;">${escapeHTML(match.note.title || 'Без названия')}</span>
           <span style="font-size: 0.65rem; color: var(--text-sub); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 32%; background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 6px; text-align: right;">📁 ${escapeHTML(match.folderName)}</span>
         </div>
         <span style="font-size: 0.75rem; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(cleanSnippet)}</span>
@@ -636,11 +628,11 @@ function initNotebook() {
       const folder = customNoteFolders.find(f => f.id === currentActiveFolderId);
       if (folder) {
         const note = folder.notes.find(n => n.id === currentActiveNoteId);
-        const title = note ? note.title : 'this note';
+        const title = note ? note.title : 'эту заметку';
         
         const confirmed = window.showCustomConfirm 
           ? await window.showCustomConfirm('Удаление заметки', `Удалить заметку "${title}"?`, { isDestructive: true })
-          : confirm(`Are you sure you want to delete ${title}?`);
+          : confirm(`Удалить заметку «${title}»?`);
           
         if (confirmed) {
           folder.notes = folder.notes.filter(n => n.id !== currentActiveNoteId);
@@ -722,7 +714,7 @@ function initNotebook() {
   const createFolderBtn = document.getElementById('notebookCreateFolderBtn');
   if (createFolderBtn) {
     createFolderBtn.addEventListener('click', async () => {
-      const name = await (window.showCustomPrompt ? window.showCustomPrompt('📁 New Notebook Folder', 'Enter a name for the new folder:', 'e.g. Grammar Notes') : prompt('Enter a name for the new folder:'));
+      const name = await (window.showCustomPrompt ? window.showCustomPrompt('📁 Новая папка заметок', 'Введите название новой папки:', 'Напр.: Грамматика') : prompt('Введите название новой папки:'));
       if (name && name.trim()) {
         const newFolder = {
           id: 'folder_' + Date.now(),
@@ -732,7 +724,7 @@ function initNotebook() {
         customNoteFolders.push(newFolder);
         saveCustomNoteFolders();
         renderCustomFolders();
-        if (window.showToast) window.showToast(`Folder "${name.trim()}" created!`, "success");
+        if (window.showToast) window.showToast(`Папка «${name.trim()}» создана!`, "success");
       }
     });
   }
@@ -745,7 +737,7 @@ function initNotebook() {
       if (folder) {
         const newNote = {
           id: 'note_' + Date.now(),
-          title: 'New Note',
+          title: 'Новая заметка',
           content: '',
           updatedAt: Date.now()
         };
@@ -773,7 +765,7 @@ function initNotebook() {
         <div style="text-align: center; padding: 30px 10px; color: var(--text-sub);">
           <span style="font-size: 2.2rem; display: block; margin-bottom: 8px;">📁</span>
           <p style="font-size: 0.82rem; font-weight: 600; margin: 0;">You have no folders yet</p>
-          <p style="font-size: 0.72rem; margin: 4px 0 0 0;">Click "➕ Folder" in the top right!</p>
+          <p style="font-size: 0.72rem; margin: 4px 0 0 0;">Нажмите «➕ Папка» в правом верхнем углу!</p>
         </div>
       `;
       return;
@@ -789,7 +781,9 @@ function initNotebook() {
       });
 
       const noteCount = folder.notes ? folder.notes.length : 0;
-      const noteWord = noteCount === 1 ? 'note' : 'notes';
+      const mod10 = noteCount % 10;
+      const mod100 = noteCount % 100;
+      const noteWord = (mod10 === 1 && mod100 !== 11) ? 'заметка' : ((mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) ? 'заметки' : 'заметок');
 
       item.innerHTML = `
         <div style="display: flex; align-items: center; gap: 10px; max-width: 80%;">
@@ -799,7 +793,7 @@ function initNotebook() {
             <span style="font-size: 0.7rem; color: var(--text-sub);">${noteCount} ${noteWord}</span>
           </div>
         </div>
-        <button class="notebook-folder-delete-btn" title="Delete folder">
+        <button class="notebook-folder-delete-btn" title="Удалить папку">
           🗑️
         </button>
       `;
@@ -810,7 +804,7 @@ function initNotebook() {
           e.stopPropagation();
           const confirmed = window.showCustomConfirm 
             ? await window.showCustomConfirm('Удаление папки', `Удалить папку "${folder.name}" и все её заметки?`, { isDestructive: true })
-            : confirm(`Are you sure you want to delete the folder "${folder.name}" and all its notes?`);
+            : confirm(`Удалить папку «${folder.name}» и все её заметки?`);
             
           if (confirmed) {
             customNoteFolders = customNoteFolders.filter(f => f.id !== folder.id);
@@ -854,8 +848,8 @@ function initNotebook() {
         showNoteEditorView(folderId, note.id);
       });
 
-      const cleanSnippet = note.content ? note.content.substring(0, 45) + (note.content.length > 45 ? '...' : '') : 'No text';
-      const formattedDate = new Date(note.updatedAt || Date.now()).toLocaleDateString('en-US', {
+      const cleanSnippet = note.content ? note.content.substring(0, 45) + (note.content.length > 45 ? '...' : '') : 'Нет текста';
+      const formattedDate = new Date(note.updatedAt || Date.now()).toLocaleDateString('ru-RU', {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',
@@ -863,7 +857,7 @@ function initNotebook() {
       });
 
       item.innerHTML = `
-        <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(note.title || 'Untitled')}</span>
+        <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(note.title || 'Без названия')}</span>
         <span style="font-size: 0.75rem; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(cleanSnippet)}</span>
         <span style="font-size: 0.65rem; color: var(--text-muted); align-self: flex-end; margin-top: 4px;">${formattedDate}</span>
       `;
@@ -891,9 +885,9 @@ function renderNotebookLessonsTab() {
   if (entries.length === 0) {
     container.innerHTML = `
       <div class="notebook-empty-state">
-        <span>\ud83d\udcdd</span>
-        <strong>No lesson notes yet</strong>
-        <span>Open the video course, select a lesson, and write a note in the field below the player.</span>
+        <span>📝</span>
+        <strong>Пока нет заметок к урокам</strong>
+        <span>Откройте видеокурс, выберите урок и напишите заметку в поле под плеером.</span>
       </div>
     `;
     return;
@@ -908,11 +902,11 @@ function renderNotebookLessonsTab() {
     entry.className = 'notebook-lesson-entry';
     entry.innerHTML = `
       <div class="notebook-lesson-entry-header">
-        <span class="notebook-lesson-badge">${video.num <= 4 ? 'Lesson' : 'Lesson'} ${video.num}</span>
+        <span class="notebook-lesson-badge">Урок ${video.num}</span>
         <span class="notebook-lesson-title">${escapeHTML(video.shortTitle)}</span>
-        <button class="notebook-lesson-delete-btn" title="Delete note" data-id="${videoId}">\ud83d\uddd1</button>
+        <button class="notebook-lesson-delete-btn" title="Удалить заметку" data-id="${videoId}">🗑</button>
       </div>
-      <textarea class="notebook-lesson-note-textarea" data-id="${videoId}" placeholder="Write a note for this lesson...">${escapeHTML(noteText)}</textarea>
+      <textarea class="notebook-lesson-note-textarea" data-id="${videoId}" placeholder="Напишите заметку к этому уроку...">${escapeHTML(noteText)}</textarea>
     `;
 
     const delBtn = entry.querySelector('.notebook-lesson-delete-btn');
@@ -958,12 +952,17 @@ function renderNotebookLessonsTab() {
       }, 500);
     });
 
-    taInput.addEventListener('blur', () => {
+    taInput.addEventListener('blur', (ev) => {
       if (!taInput.value.trim()) {
-        delete galaxyLessonNotes[videoId];
-        saveGalaxyLessonNotes();
-        renderNotebookLessonsTab();
-        renderVideoLessons();
+        const nextTarget = ev.relatedTarget;
+        if (nextTarget && entry.contains(/** @type {Node} */ (nextTarget))) return;
+        setTimeout(() => {
+          if (!taInput.isConnected || taInput.value.trim()) return;
+          delete galaxyLessonNotes[videoId];
+          saveGalaxyLessonNotes();
+          renderNotebookLessonsTab();
+          renderVideoLessons();
+        }, 180);
       }
     });
 

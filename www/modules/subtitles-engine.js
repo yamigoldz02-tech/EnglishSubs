@@ -10,11 +10,21 @@
 
 (function() {
 
+function escapeHTML(str) {
+  if (typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 // Highlight words/phrases matching personalDictionary items in lyrics
 function highlightWordsFromDictionary(text) {
   if (!text) return "";
   if (!personalDictionary || personalDictionary.length === 0) {
-    return escapeHtml(text);
+    return escapeHTML(text);
   }
 
   // Sort dictionary items by length of the target word/phrase in descending order
@@ -30,7 +40,7 @@ function highlightWordsFromDictionary(text) {
     .sort((a, b) => b.word.trim().length - a.word.trim().length);
 
   if (sortedDict.length === 0) {
-    return escapeHtml(text);
+    return escapeHTML(text);
   }
 
   const wordMap = {};
@@ -49,21 +59,35 @@ function highlightWordsFromDictionary(text) {
   });
 
   if (regexPatterns.length === 0) {
-    return escapeHtml(text);
+    return escapeHTML(text);
   }
 
   // Compile words/phrases into case-insensitive regex pattern with word boundaries
   const patternString = `\\b(${regexPatterns.join('|')})\\b`;
   const regex = new RegExp(patternString, 'gi');
 
-  const safeText = escapeHtml(text);
-
-  return safeText.replace(regex, (matched) => {
+  // Split text around regex matches and escape both plain and matched parts safely
+  let result = '';
+  let lastIdx = 0;
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    const matched = match[0];
+    if (match.index > lastIdx) {
+      result += escapeHTML(text.slice(lastIdx, match.index));
+    }
     const item = wordMap[matched.toLowerCase()];
-    if (!item) return matched;
-    const safeMatched = escapeHtml(matched);
-    return `<span class="dict-highlighted-word" onclick="window.showWordCard(event, '${safeMatched}')">${matched}</span>`;
-  });
+    if (item) {
+      result += `<span class="dict-highlighted-word" data-word="${escapeHTML(item.word)}">${escapeHTML(matched)}</span>`;
+    } else {
+      result += escapeHTML(matched);
+    }
+    lastIdx = regex.lastIndex;
+    if (matched.length === 0) regex.lastIndex++;
+  }
+  if (lastIdx < text.length) {
+    result += escapeHTML(text.slice(lastIdx));
+  }
+  return result;
 }
 
 // Render dynamic lyrics to viewport
@@ -92,10 +116,12 @@ function renderSong(songKey) {
   if (favoriteToggleBtn) {
     if (isSongFavorite(songKey)) {
       favoriteToggleBtn.classList.add('active');
-      favoriteToggleBtn.title = 'Remove from favorites';
+      favoriteToggleBtn.title = 'Удалить из избранного';
+      favoriteToggleBtn.setAttribute('aria-label', 'Удалить из избранного');
     } else {
       favoriteToggleBtn.classList.remove('active');
-      favoriteToggleBtn.title = 'Add to favorites';
+      favoriteToggleBtn.title = 'Добавить в избранное';
+      favoriteToggleBtn.setAttribute('aria-label', 'Добавить в избранное');
     }
   }
 
@@ -147,22 +173,22 @@ function renderSong(songKey) {
   bindLyricClicks();
 
   // Initialize background pre-fetching UI and queue
-  updatePrefetchUI(songKey);
+  if (typeof window.updatePrefetchUI === 'function') window.updatePrefetchUI(songKey);
   const toggleBtn = document.getElementById('togglePrefetchBtn');
   if (toggleBtn) {
     toggleBtn.onclick = () => {
-      prefetchPaused = !prefetchPaused;
-      if (prefetchPaused) {
-        clearPrefetchQueue();
+      window.prefetchPaused = !window.prefetchPaused;
+      if (window.prefetchPaused) {
+        if (typeof window.clearPrefetchQueue === 'function') window.clearPrefetchQueue();
       } else {
-        startPrefetchingQueue(songKey);
+        if (typeof window.startPrefetchingQueue === 'function') window.startPrefetchingQueue(songKey);
       }
-      updatePrefetchUI(songKey);
+      if (typeof window.updatePrefetchUI === 'function') window.updatePrefetchUI(songKey);
     };
   }
-  
-  if (!prefetchPaused) {
-    startPrefetchingQueue(songKey);
+
+  if (!window.prefetchPaused && typeof window.startPrefetchingQueue === 'function') {
+    window.startPrefetchingQueue(songKey);
   }
 
   // Initialize a random phrase builder game for the entire selected song on the main panel
@@ -185,12 +211,26 @@ function bindLyricClicks() {
       
       // Get data index and update sidebar
       const index = row.dataset.index;
-      const activeLine = songsData[currentSongKey].lines[index];
+      const activeLine = songsData[currentSongKey]?.lines?.[index];
+      if (!activeLine) return;
       
       triggerSidebarAnalysis(activeLine);
     });
   });
 }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      const wordSpan = target ? target.closest('.dict-highlighted-word[data-word]') : null;
+      if (!wordSpan) return;
+      e.stopPropagation();
+      const word = wordSpan.getAttribute('data-word');
+      if (word && typeof window.showWordCard === 'function') {
+        window.showWordCard(e, word);
+      }
+    });
+  }
 
   // Bind to window for global access
   window.highlightWordsFromDictionary = highlightWordsFromDictionary;

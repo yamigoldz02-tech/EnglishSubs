@@ -9,6 +9,7 @@
  * ============================================================================
  */
 
+(function () {
 function escapeHTML(str) {
   if (typeof str !== 'string') return '';
   return str
@@ -19,20 +20,18 @@ function escapeHTML(str) {
     .replace(/'/g, '&#039;');
 }
 
-export let dictTypeFilter = 'all'; // 'all', 'words', or 'phrases'
-export let dictSortOption = 'default'; // 'default', 'az', 'za', 'newest', 'level_asc', 'level_desc'
-
 if (typeof window !== 'undefined') {
-  window.dictTypeFilter = dictTypeFilter;
-  window.dictSortOption = dictSortOption;
+  if (!window.dictTypeFilter) window.dictTypeFilter = 'all'; // 'all', 'words', or 'phrases'
+  if (!window.dictSortOption) window.dictSortOption = 'default'; // 'default', 'az', 'za', 'newest', 'level_asc', 'level_desc'
 }
 
 /**
  * Initialize type filter pills (Words, Phrases, All)
  */
-export function setupDictTypeFilters() {
+function setupDictTypeFilters() {
   const pillsContainer = document.getElementById('dictTypePills');
-  if (!pillsContainer) return;
+  if (!pillsContainer || pillsContainer.dataset.bound === '1') return;
+  pillsContainer.dataset.bound = '1';
 
   const pills = pillsContainer.querySelectorAll('.dict-type-pill');
   
@@ -41,7 +40,6 @@ export function setupDictTypeFilters() {
       e.stopPropagation();
       const filterType = pill.getAttribute('data-type') || 'all';
       
-      dictTypeFilter = filterType;
       if (typeof window !== 'undefined') {
         window.dictTypeFilter = filterType;
       }
@@ -64,15 +62,15 @@ export function setupDictTypeFilters() {
 /**
  * Initialize sort filter dropdown
  */
-export function setupDictSortFilter() {
+function setupDictSortFilter() {
   const sortSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('dictSortSelect'));
-  if (!sortSelect) return;
+  if (!sortSelect || sortSelect.dataset.bound === '1') return;
+  sortSelect.dataset.bound = '1';
   
   sortSelect.addEventListener('change', (e) => {
     const target = /** @type {HTMLSelectElement} */ (e.target);
-    dictSortOption = target.value;
     if (typeof window !== 'undefined') {
-      window.dictSortOption = dictSortOption;
+      window.dictSortOption = target.value;
     }
     renderDictWordsList();
   });
@@ -83,10 +81,11 @@ export function setupDictSortFilter() {
  * @param {Array<any>} words
  * @returns {Array<any>}
  */
-export function applySortToDictWords(words) {
+function applySortToDictWords(words) {
   const sorted = [...words];
+  const sortOption = (typeof window !== 'undefined' && window.dictSortOption) || 'default';
   
-  switch (dictSortOption) {
+  switch (sortOption) {
     case 'az':
       sorted.sort((a, b) => (a.word || '').localeCompare(b.word || '', 'en'));
       break;
@@ -113,7 +112,7 @@ export function applySortToDictWords(words) {
  * Get dictionary words filtered by selected folder, custom category tag, and hidden categories
  * @returns {Array<any>}
  */
-export function getFilteredDictionaryWords() {
+function getFilteredDictionaryWords() {
   const filterSelect = /** @type {HTMLSelectElement|null} */ (document.getElementById('dictCategoryFilter'));
   const activeCategory = filterSelect ? filterSelect.value : 'Все слова';
 
@@ -209,23 +208,28 @@ export function getFilteredDictionaryWords() {
  * Render the list of dictionary words in left side panel
  * @param {string} [filterQuery=""]
  */
-export function renderDictWordsList(filterQuery = "") {
+function renderDictWordsList(filterQuery = "") {
   const listEl = document.getElementById('dictWordsList');
   if (!listEl) return;
 
   listEl.innerHTML = '';
   
   let categoryWords = getFilteredDictionaryWords();
+  const typeFilter = (typeof window !== 'undefined' && window.dictTypeFilter) || 'all';
 
-  if (dictTypeFilter === 'words') {
+  if (typeFilter === 'words') {
     categoryWords = categoryWords.filter(w => w.type !== 'phrase');
-  } else if (dictTypeFilter === 'phrases') {
+  } else if (typeFilter === 'phrases') {
     categoryWords = categoryWords.filter(w => w.type === 'phrase');
   }
 
   const filtered = categoryWords.filter(w => {
     const q = filterQuery.toLowerCase();
-    return (w.word && w.word.toLowerCase().includes(q)) || (w.translation && w.translation.toLowerCase().includes(q));
+    return (w.word && w.word.toLowerCase().includes(q)) ||
+           (w.translation && w.translation.toLowerCase().includes(q)) ||
+           (w.v1 && w.v1.toLowerCase().includes(q)) ||
+           (w.v2 && w.v2.toLowerCase().includes(q)) ||
+           (w.v3 && w.v3.toLowerCase().includes(q));
   });
 
   const sorted = applySortToDictWords(filtered);
@@ -243,7 +247,7 @@ export function renderDictWordsList(filterQuery = "") {
     wordRow.style.cssText = "display: flex; flex-direction: column; align-items: stretch; flex-shrink: 0; padding: 10px 14px; cursor: pointer; box-sizing: border-box; margin-bottom: 4px;";
     
     const intervalDays = w.interval || 0;
-    const intervalBadge = intervalDays > 0 ? `<span style="font-size: 0.65rem; font-weight: 600; padding: 2px 6px; background: rgba(255,255,255,0.06); color: #a1a1aa; border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; margin-left: 6px;">${intervalDays}d</span>` : '';
+    const intervalBadge = intervalDays > 0 ? `<span style="font-size: 0.65rem; font-weight: 600; padding: 2px 6px; background: rgba(128,128,128,0.12); color: var(--text-sub); border: 1px solid var(--border-glass); border-radius: 6px; margin-left: 6px;">${intervalDays}d</span>` : '';
 
     const wordCats = (w.categories && Array.isArray(w.categories) && w.categories.length > 0)
       ? w.categories : [w.category || 'Общее'];
@@ -257,11 +261,15 @@ export function renderDictWordsList(filterQuery = "") {
       `<span class="dict-cat-badge dict-custom-cat-badge">${escapeHTML(c)}</span>`
     ).join('');
 
+    const irregFormsBadge = (w.isIrregular && w.v2 && w.v3)
+      ? `<span style="font-size: 0.75rem; font-weight: 600; color: #22c55e; margin-left: 6px; opacity: 0.92;">→ ${escapeHTML(w.v2)} → ${escapeHTML(w.v3)}</span>`
+      : '';
+
     const headerHTML = `
       <div class="word-row-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-        <div style="text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80%;">
-          <div style="font-weight: 700; font-size: 0.9rem; color: var(--text-main); display: flex; align-items: center;">${escapeHTML(w.word)} ${intervalBadge}</div>
-          <div style="font-size: 0.8rem; color: #a1a1aa; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+        <div style="text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 84%;">
+          <div style="font-weight: 700; font-size: 0.9rem; color: var(--text-main); display: flex; align-items: center; flex-wrap: wrap;">${escapeHTML(w.word)}${irregFormsBadge} ${intervalBadge}</div>
+          <div style="font-size: 0.8rem; color: var(--text-sub); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
             <span>${escapeHTML(w.translation)}</span>
             ${catBadges}
             ${customCatBadges}
@@ -275,12 +283,12 @@ export function renderDictWordsList(filterQuery = "") {
         </button>
       </div>
       ${w.definition ? `
-      <div class="word-definition-block" style="font-size: 0.76rem; color: var(--text-sub); margin-top: 6px; font-style: italic; border-left: 2px solid rgba(255, 255, 255, 0.15); padding-left: 8px; white-space: normal; text-align: left; line-height: 1.3;">
+      <div class="word-definition-block" style="font-size: 0.76rem; color: var(--text-sub); margin-top: 6px; font-style: italic; border-left: 2px solid var(--border-glass); padding-left: 8px; white-space: normal; text-align: left; line-height: 1.3;">
         ${escapeHTML(w.definition)}
       </div>
       ` : ''}
       ${w.rule ? `
-      <div class="word-rule-block" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 5px; border-left: 2px solid rgba(255, 255, 255, 0.15); padding-left: 8px; white-space: normal; text-align: left; line-height: 1.3; display: flex; align-items: flex-start; gap: 4px;">
+      <div class="word-rule-block" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 5px; border-left: 2px solid var(--border-glass); padding-left: 8px; white-space: normal; text-align: left; line-height: 1.3; display: flex; align-items: flex-start; gap: 4px;">
         <span style="opacity:0.7; flex-shrink:0;">📐</span><span>${escapeHTML(w.rule)}</span>
       </div>
       ` : ''}
@@ -291,7 +299,9 @@ export function renderDictWordsList(filterQuery = "") {
     if (speakBtn) {
       speakBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (typeof window.speakText === 'function') {
+        if (w.isIrregular && w.v2 && w.v3 && typeof window.speakIrregularForms === 'function') {
+          window.speakIrregularForms(w.v1 || w.word, w.v2, w.v3, true);
+        } else if (typeof window.speakText === 'function') {
           window.speakText(w.word);
         } else if (typeof window.speakTrainerWord === 'function') {
           window.speakTrainerWord(w.word);
@@ -331,9 +341,15 @@ export function renderDictWordsList(filterQuery = "") {
         examplesHTML = window.formatSongExamplesHTML(w.word, examples);
       }
 
+      const contextOrExample = w.context || w.example || '';
       detailEl.innerHTML = `
+        ${(w.isIrregular && w.v2 && w.v3) ? `
+        <div style="font-size: 0.78rem; color: var(--text-main); line-height: 1.4; text-align: left;">
+          <strong>3 формы (V1 → V2 → V3):</strong> ${escapeHTML(w.v1 || w.word)} → ${escapeHTML(w.v2)} → ${escapeHTML(w.v3)}
+        </div>
+        ` : ''}
         <div style="font-size: 0.75rem; color: var(--text-sub); line-height: 1.4; text-align: left;">
-          <strong>Контекст:</strong> ${escapeHTML(w.context || 'контекст не указан')}
+          <strong>${w.context ? 'Контекст:' : (w.example ? 'Пример:' : 'Контекст:')}</strong> ${escapeHTML(contextOrExample || 'контекст не указан')}
         </div>
         ${examplesHTML}
         <div class="word-actions-grid">
@@ -548,11 +564,10 @@ export function renderDictWordsList(filterQuery = "") {
 
 // Global exposure
 if (typeof window !== 'undefined') {
-  window.dictTypeFilter = dictTypeFilter;
-  window.dictSortOption = dictSortOption;
   window.setupDictTypeFilters = setupDictTypeFilters;
   window.setupDictSortFilter = setupDictSortFilter;
   window.applySortToDictWords = applySortToDictWords;
   window.getFilteredDictionaryWords = getFilteredDictionaryWords;
   window.renderDictWordsList = renderDictWordsList;
 }
+})();

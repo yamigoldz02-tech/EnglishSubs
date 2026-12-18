@@ -8,6 +8,7 @@
  * ============================================================================
  */
 
+(function () {
 const DAILY_TRACKER_STORAGE_KEY = 'daily_study_tracker';
 const DAILY_GOALS_STORAGE_KEY = 'daily_goals_settings';
 
@@ -346,6 +347,10 @@ function recordShadowingPractice(phrase, songTitle, isCorrect = true) {
 
   store[dateKey] = day;
   saveTrackerStore(store);
+
+  if (isCorrect && typeof window.awardXP === 'function') {
+    try { window.awardXP(10, 'shadowing'); } catch (e) {}
+  }
 }
 
 /**
@@ -374,6 +379,10 @@ function recordGrammarActivity(ruleTitle) {
 
   store[dateKey] = day;
   saveTrackerStore(store);
+
+  if (typeof window.awardXP === 'function') {
+    try { window.awardXP(5, 'grammar'); } catch (e) {}
+  }
 }
 
 /**
@@ -455,7 +464,9 @@ function showGoalToast(msg) {
 
   const toast = document.createElement('div');
   toast.style.cssText = 'background: rgba(16, 185, 129, 0.95); border: 1.5px solid rgba(255, 255, 255, 0.2); color: #ffffff; font-weight: 700; font-size: 0.85rem; padding: 12px 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(16,185,129,0.4); display: flex; align-items: center; gap: 10px; animation: slideInGoalToast 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: auto; backdrop-filter: blur(8px);';
-  toast.innerHTML = `<span>${msg}</span>`;
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = String(msg ?? '');
+  toast.appendChild(msgSpan);
 
   if (!document.getElementById('goalToastAnimationStyles')) {
     const style = document.createElement('style');
@@ -642,3 +653,4 @@ window.DailyTracker = {
   exportSnapshotUrl,
   importSnapshotFromHash
 };
+})();

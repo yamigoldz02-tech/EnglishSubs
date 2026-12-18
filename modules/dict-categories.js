@@ -9,6 +9,7 @@
  * ============================================================================
  */
 
+(function () {
 function escapeHTML(str) {
   if (typeof str !== 'string') return '';
   return str
@@ -19,9 +20,10 @@ function escapeHTML(str) {
     .replace(/'/g, '&#039;');
 }
 
-export let personalCategories = ['Общее', 'Базовые глаголы', 'Сленг и идиомы', 'Социальные фразы'];
-export let personalCustomCategories = ['Сленг', 'Идиомы', 'Грамматика', 'Путешествия'];
-export let personalHiddenCategories = [];
+let personalCategories = ['Общее', 'Базовые глаголы', 'Сленг и идиомы', 'Социальные фразы'];
+let personalCustomCategories = ['Сленг', 'Идиомы', 'Грамматика', 'Путешествия'];
+let personalHiddenCategories = [];
+let _categoryMgmtBound = false;
 
 // Keep window properties in sync
 if (typeof window !== 'undefined') {
@@ -30,7 +32,7 @@ if (typeof window !== 'undefined') {
   window.personalHiddenCategories = personalHiddenCategories;
 }
 
-export function loadCategories() {
+function loadCategories() {
   try {
     const saved = localStorage.getItem('personal_categories');
     if (saved) {
@@ -55,7 +57,7 @@ export function loadCategories() {
   }
 }
 
-export function saveCategories() {
+function saveCategories() {
   localStorage.setItem('personal_categories', JSON.stringify(personalCategories));
   localStorage.setItem('personal_custom_categories', JSON.stringify(personalCustomCategories));
   localStorage.setItem('personal_hidden_categories', JSON.stringify(personalHiddenCategories));
@@ -66,7 +68,7 @@ export function saveCategories() {
   }
 }
 
-export function loadHiddenCategories() {
+function loadHiddenCategories() {
   try {
     const saved = localStorage.getItem('personal_hidden_categories');
     if (saved) {
@@ -82,7 +84,7 @@ export function loadHiddenCategories() {
   }
 }
 
-export function getActiveWordsCount() {
+function getActiveWordsCount() {
   const dict = window.personalDictionary;
   if (!dict) return 0;
   return dict.filter(w => {
@@ -91,7 +93,7 @@ export function getActiveWordsCount() {
   }).length;
 }
 
-export function _doArchiveCurrentDictionary(manual = false) {
+function _doArchiveCurrentDictionary(manual = false) {
   if (!personalCategories.includes('Старые')) {
     personalCategories.push('Старые');
   }
@@ -129,7 +131,7 @@ export function _doArchiveCurrentDictionary(manual = false) {
   }
 }
 
-export function archiveCurrentDictionaryToOldWords(manual = false) {
+function archiveCurrentDictionaryToOldWords(manual = false) {
   const dict = window.personalDictionary;
   if (!dict || dict.length === 0) {
     if (manual && window.showToast) window.showToast('В вашем словаре пока нет слов для архивации.', 'info');
@@ -157,12 +159,12 @@ export function archiveCurrentDictionaryToOldWords(manual = false) {
   _doArchiveCurrentDictionary(manual);
 }
 
-export function runOldWordsMigration() {
+function runOldWordsMigration() {
   const migratedFlagV3 = localStorage.getItem('galaxy_migrated_old_words_v3');
   const dict = window.personalDictionary;
 
   if (!migratedFlagV3 && dict && dict.length > 0) {
-    console.log('Running automatic migration v3 to archive active dictionary into "Старые"...');
+    console.debug('Running automatic migration v3 to archive active dictionary into "Старые"...');
     _doArchiveCurrentDictionary(false);
     localStorage.setItem('galaxy_migrated_old_words_v1', 'true');
     localStorage.setItem('galaxy_migrated_old_words_v2', 'true');
@@ -170,7 +172,7 @@ export function runOldWordsMigration() {
   }
 }
 
-export function populateCategorySelectors() {
+function populateCategorySelectors() {
   const activeTab = window.activeDictTab || 'personal';
 
   // 1. Populate dictCategoryFilter (Folders) in modal
@@ -466,7 +468,7 @@ export function populateCategorySelectors() {
   }
 }
 
-export function renderManageFoldersList() {
+function renderManageFoldersList() {
   const list = document.getElementById('manageFoldersList');
   if (!list) return;
   list.innerHTML = '';
@@ -517,16 +519,18 @@ export function renderManageFoldersList() {
   });
 }
 
-export function setupCategoryManagementUI() {
+function setupCategoryManagementUI() {
+  if (_categoryMgmtBound) return;
   const categoryFilter = /** @type {HTMLSelectElement|null} */ (document.getElementById('dictCategoryFilter'));
   const customCategoryFilter = /** @type {HTMLSelectElement|null} */ (document.getElementById('dictCustomCategoryFilter'));
   const searchInput = /** @type {HTMLInputElement|null} */ (document.getElementById('dictSearchInput'));
 
   // Create custom word category / playlist folder
   const addCatBtn = document.getElementById('addCustomCategoryBtn');
+  if (categoryFilter || addCatBtn) _categoryMgmtBound = true;
   if (addCatBtn) {
     addCatBtn.addEventListener('click', async () => {
-      const name = await (window.showCustomPrompt ? window.showCustomPrompt('📁 Новая папка', 'Enter new folder name для слов:', 'Например: Глаголы движения') : prompt('Enter new folder name для слов:'));
+      const name = await (window.showCustomPrompt ? window.showCustomPrompt('📁 Новая папка', 'Введите название новой папки для слов:', 'Например: Глаголы движения') : prompt('Введите название новой папки для слов:'));
       if (name === null) return;
       const cleanName = name.trim();
       if (!cleanName) {
@@ -637,3 +641,4 @@ if (typeof window !== 'undefined') {
   window.renderManageFoldersList = renderManageFoldersList;
   window.setupCategoryManagementUI = setupCategoryManagementUI;
 }
+})();

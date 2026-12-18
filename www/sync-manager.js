@@ -309,7 +309,7 @@ function mergeDictionaries(localArr, cloudArr) {
     return merged;
 }
 
-// Smart merge for custom irregular verbs
+// Smart merge for custom irregular verbs (respects newer updatedAt edits)
 function mergeCustomVerbs(localArr, cloudArr) {
     if (!Array.isArray(localArr)) localArr = [];
     if (!Array.isArray(cloudArr)) return [...localArr];
@@ -318,11 +318,38 @@ function mergeCustomVerbs(localArr, cloudArr) {
     cloudArr.forEach(cloudVerb => {
         if (!cloudVerb || typeof cloudVerb.v1 !== 'string') return;
         const v1Clean = cloudVerb.v1.trim().toLowerCase();
-        const exists = merged.some(v => v && typeof v.v1 === 'string' && v.v1.trim().toLowerCase() === v1Clean);
-        if (!exists) {
+        const localIdx = merged.findIndex(v => v && typeof v.v1 === 'string' && v.v1.trim().toLowerCase() === v1Clean);
+        if (localIdx === -1) {
             merged.push(cloudVerb);
+        } else {
+            const localTs = merged[localIdx].updatedAt || 0;
+            const cloudTs = cloudVerb.updatedAt || 0;
+            if (cloudTs > localTs) {
+                merged[localIdx] = cloudVerb;
+            }
         }
     });
+    return merged;
+}
+
+// Smart merge for irregular verb deletion tombstones ({ [v1]: deletedTimestamp })
+function mergeDeletedVerbs(localVal, cloudVal) {
+    const toMap = (val) => {
+        if (Array.isArray(val)) {
+            const m = {};
+            val.forEach(v => { if (typeof v === 'string' && v.trim()) m[v.trim().toLowerCase()] = 1; });
+            return m;
+        }
+        return (val && typeof val === 'object') ? { ...val } : {};
+    };
+    const merged = toMap(localVal);
+    const cloudMap = toMap(cloudVal);
+    for (const [v1, ts] of Object.entries(cloudMap)) {
+        const numTs = typeof ts === 'number' ? ts : 1;
+        if (!merged[v1] || numTs > merged[v1]) {
+            merged[v1] = numTs;
+        }
+    }
     return merged;
 }
 
@@ -367,7 +394,48 @@ function mergeIdArrays(localArr, cloudArr) {
 const UNION_ARRAY_KEYS = ['galaxy_watched_videos', 'personal_categories', 'personal_custom_categories'];
 
 // Keys containing text/notes that must keep the longest version to avoid data loss
-const TEXT_MERGE_KEYS = ['user_notebook_text', 'galaxy_lesson_notes', 'galaxy_custom_note_folders'];
+const TEXT_MERGE_KEYS = ['user_notebook_text'];
+
+function mergeLessonNotes(localObj, cloudObj) {
+    const merged = { ...(localObj || {}) };
+    Object.entries(cloudObj || {}).forEach(([videoId, note]) => {
+        if (!merged[videoId]) {
+            merged[videoId] = note;
+        } else if (typeof note === 'string' && note.length > String(merged[videoId]).length) {
+            merged[videoId] = note;
+        }
+    });
+    return merged;
+}
+
+function mergeCustomNoteFolders(localArr, cloudArr) {
+    const folderMap = new Map();
+    const ingest = (list) => {
+        (Array.isArray(list) ? list : []).forEach(folder => {
+            if (!folder || !folder.id) return;
+            if (!folderMap.has(folder.id)) {
+                folderMap.set(folder.id, { ...folder, notes: Array.isArray(folder.notes) ? [...folder.notes] : [] });
+            } else {
+                const existing = folderMap.get(folder.id);
+                const noteMap = new Map();
+                existing.notes.forEach(n => { if (n && n.id) noteMap.set(n.id, n); });
+                (Array.isArray(folder.notes) ? folder.notes : []).forEach(n => {
+                    if (!n || !n.id) return;
+                    const prev = noteMap.get(n.id);
+                    if (!prev) {
+                        noteMap.set(n.id, n);
+                    } else if ((n.updatedAt || 0) > (prev.updatedAt || 0) || (!(n.updatedAt || prev.updatedAt) && (n.content || '').length > (prev.content || '').length)) {
+                        noteMap.set(n.id, n);
+                    }
+                });
+                existing.notes = Array.from(noteMap.values());
+            }
+        });
+    };
+    ingest(localArr);
+    ingest(cloudArr);
+    return Array.from(folderMap.values());
+}
 
 // Smart merge of local and cloud storage payloads
 function mergePayloads(localPayload, cloudPayload) {
@@ -412,6 +480,14 @@ function mergePayloads(localPayload, cloudPayload) {
             } catch (e) {
                 merged[key] = cloudVal;
             }
+        } else if (key === 'deleted_irregular_verbs') {
+            try {
+                const localObj = JSON.parse(merged[key]);
+                const cloudObj = JSON.parse(cloudVal);
+                merged[key] = JSON.stringify(mergeDeletedVerbs(localObj, cloudObj));
+            } catch (e) {
+                merged[key] = cloudVal;
+            }
         } else if (UNION_ARRAY_KEYS.includes(key)) {
             try {
                 const localArr = JSON.parse(merged[key]);
@@ -424,12 +500,54 @@ function mergePayloads(localPayload, cloudPayload) {
             } catch (e) {
                 console.warn(`[SyncManager] Could not merge '${key}', keeping local value:`, e);
             }
+        } else if (key === 'galaxy_lesson_notes') {
+            try {
+                const localObj = JSON.parse(merged[key]);
+                const cloudObj = JSON.parse(cloudVal);
+                if (localObj && typeof localObj === 'object' && cloudObj && typeof cloudObj === 'object') {
+                    merged[key] = JSON.stringify(mergeLessonNotes(localObj, cloudObj));
+                } else {
+                    merged[key] = (merged[key] || '').length >= (cloudVal || '').length ? merged[key] : cloudVal;
+                }
+            } catch (e) {
+                console.warn(`[SyncManager] Could not merge '${key}', keeping longer:`, e);
+                merged[key] = (merged[key] || '').length >= (cloudVal || '').length ? merged[key] : cloudVal;
+            }
+        } else if (key === 'galaxy_custom_note_folders') {
+            try {
+                const localArr = JSON.parse(merged[key]);
+                const cloudArr = JSON.parse(cloudVal);
+                if (Array.isArray(localArr) && Array.isArray(cloudArr)) {
+                    merged[key] = JSON.stringify(mergeCustomNoteFolders(localArr, cloudArr));
+                } else {
+                    merged[key] = (merged[key] || '').length >= (cloudVal || '').length ? merged[key] : cloudVal;
+                }
+            } catch (e) {
+                console.warn(`[SyncManager] Could not merge '${key}', keeping longer:`, e);
+                merged[key] = (merged[key] || '').length >= (cloudVal || '').length ? merged[key] : cloudVal;
+            }
         } else if (TEXT_MERGE_KEYS.includes(key)) {
             merged[key] = (merged[key] || '').length >= (cloudVal || '').length ? merged[key] : cloudVal;
         } else {
             // For simple preference keys, let cloud win
             merged[key] = cloudVal;
         }
+    }
+
+    // Filter tombstoned irregular verbs after merging deleted_irregular_verbs & custom_irregular_verbs
+    if (merged['deleted_irregular_verbs'] && merged['custom_irregular_verbs']) {
+        try {
+            const delMap = mergeDeletedVerbs(JSON.parse(merged['deleted_irregular_verbs']), {});
+            const verbs = JSON.parse(merged['custom_irregular_verbs']);
+            if (Array.isArray(verbs)) {
+                const filteredVerbs = verbs.filter(v => {
+                    if (!v || typeof v.v1 !== 'string') return false;
+                    const delTs = delMap[v.v1.trim().toLowerCase()];
+                    return !delTs || (v.updatedAt || 0) > delTs;
+                });
+                merged['custom_irregular_verbs'] = JSON.stringify(filteredVerbs);
+            }
+        } catch (e) {}
     }
 
     // Keep personal_dictionary and my_personal_dictionary in sync
@@ -473,6 +591,7 @@ async function handleIncomingCloudData(cloudTimestamp, cloudPayload, currentLoca
             'my_personal_dictionary',
             'custom_irregular_verbs',
             'irreg_verb_mastery',
+            'deleted_irregular_verbs',
             'personal_categories',
             'personal_custom_categories',
             'user_notebook_text',

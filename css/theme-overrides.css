@@ -31,6 +31,7 @@ body.light-theme #dictionaryModalCard,
 body.light-theme #trainingModalCard,
 body.light-theme #rulesModalCard,
 body.light-theme #videoCourseModalCard,
+body.light-theme .video-course-modal-card,
 body.light-theme #apiSettingsModalCard,
 body.light-theme #editLyricsModalCard,
 body.light-theme #gamificationModalCard,
@@ -122,6 +123,7 @@ body.warm-theme #dictionaryModalCard,
 body.warm-theme #trainingModalCard,
 body.warm-theme #rulesModalCard,
 body.warm-theme #videoCourseModalCard,
+body.warm-theme .video-course-modal-card,
 body.warm-theme #apiSettingsModalCard,
 body.warm-theme #editLyricsModalCard,
 body.warm-theme #gamificationModalCard,
@@ -257,12 +259,24 @@ body.gray-theme #dictionaryModalCard,
 body.gray-theme #trainingModalCard,
 body.gray-theme #rulesModalCard,
 body.gray-theme #videoCourseModalCard,
+body.gray-theme .video-course-modal-card,
 body.gray-theme .modal-body,
 body.gray-theme .dict-modal-body,
 body.gray-theme .modal-header,
+body.gray-theme .modal-footer,
 body.gray-theme .dict-tabs {
   background: #1f2937 !important;
   color: #f3f4f6 !important;
+}
+
+body.gray-theme .roleplay-bubble.user,
+body.gray-theme .irreg-btn-primary,
+body.gray-theme #saveApiKeyBtn,
+body.gray-theme #saveManualWordBtn,
+body.gray-theme #checkPhraseBtn,
+body.gray-theme #dictationCheckBtn,
+body.gray-theme .check-phrase-btn {
+  color: #ffffff !important;
 }
 
 /* ── 4. System-Wide Inputs & Textareas Contrast ── */
@@ -540,7 +554,7 @@ body.gray-theme .modal-overlay.video-modal-minimized {
   box-shadow: none !important;
   pointer-events: none !important;
   overflow: visible !important;
-  z-index: 1000 !important;
+  z-index: 10500 !important;
 }
 
 #videoCourseModal.video-modal-minimized .player-container-pane {

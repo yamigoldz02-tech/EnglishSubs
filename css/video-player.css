@@ -303,7 +303,7 @@ body.warm-theme .floating-video-controls button:hover {
     width: calc(100vw - 16px) !important;
     max-width: 360px !important;
     right: 8px !important;
-    bottom: 72px !important;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
     left: auto !important;
     border-radius: var(--radius-md, 8px) !important;
   }

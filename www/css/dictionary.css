@@ -342,7 +342,6 @@ body.gray-theme {
 /* ======================================================== */
 
 .rules-tab {
-  border-bottom: 2px solid transparent;
   color: var(--text-sub);
   font-size: 0.85rem;
   font-weight: 600;
@@ -350,6 +349,7 @@ body.gray-theme {
   cursor: pointer;
   background: none;
   border: none;
+  border-bottom: 2px solid transparent;
   transition: var(--transition-fast);
   outline: none;
 }
@@ -1227,4 +1227,10 @@ body.light-theme .dwc-bar.dwc-bar-empty {
 
 body.light-theme .dwc-label {
   color: #9CA3AF !important;
+}
+
+.dict-word-row .success-copy {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+  color: #10b981 !important;
 }

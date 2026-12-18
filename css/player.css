@@ -310,10 +310,12 @@ body.light-theme .lyrics-board-card::-webkit-scrollbar-thumb:hover {
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
   border-left: 1px solid var(--border-glass);
-  box-shadow: -15px 0 40px rgba(0, 0, 0, 0.6);
+  box-shadow: none;
   z-index: 999;
   transform: translateX(101%);
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.5s;
   will-change: transform;
   display: flex;
   flex-direction: column;
@@ -322,6 +324,9 @@ body.light-theme .lyrics-board-card::-webkit-scrollbar-thumb:hover {
 
 .sidebar-panel.open {
   transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  box-shadow: -15px 0 40px rgba(0, 0, 0, 0.6);
 }
 
 /* Sidebar media overrides reverted for classic slide-in drawer layout */

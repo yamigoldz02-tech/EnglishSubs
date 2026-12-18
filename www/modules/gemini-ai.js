@@ -10,75 +10,24 @@
    3. Live AI Integration (Gemini 1.5 Flash API) & Dynamic Sidebar Render
    ========================================================================== */
 
-// API Configuration (Supports Google Gemini & OpenRouter keys starting with 'sk-or-')
-function getAPIKey() {
-  const customKey = localStorage.getItem('user_api_key');
-  if (customKey && customKey.trim().length > 0) {
-    return customKey.trim();
-  }
-  return '';
+(function () {
+function escapeHTML(str) {
+  if (typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-function hasAPIKey() {
-  return getAPIKey().length > 0;
+function getOpenRouterReferer() {
+  return (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null')
+    ? window.location.origin
+    : 'https://localhost';
 }
 
-function requireAPIKey() {
-  if (!hasAPIKey()) {
-    throw new Error('API key required. Add your OpenRouter or Gemini key in settings.');
-  }
-}
-
-// In-Memory cache for lightning-fast lookups (synchronized with persistent localStorage)
-const analysisCache = {};
-// Prefetch queue logic → moved to modules/ai-prefetch.js
-
-// LocalStorage Caching Layer for AI Responses
-function getCachedAnalysis(text) {
-  const key = 'lyric_cache_' + text;
-  try {
-    const cached = localStorage.getItem(key);
-    if (!cached) return null;
-    const parsed = JSON.parse(cached);
-    // Robust validation: Ensure translation is non-empty and parsed object has correct structure
-    if (parsed && typeof parsed === 'object' && parsed.translation && parsed.translation.trim().length > 0) {
-      return parsed;
-    } else {
-      console.warn(`[Cache Get] Purging invalid/empty cache entry on direct access for key: ${key}`);
-      localStorage.removeItem(key);
-      return null;
-    }
-  } catch (e) {
-    console.error('Error reading from cache', e);
-    localStorage.removeItem(key);
-    return null;
-  }
-}
-
-function setCachedAnalysis(text, data) {
-  const key = 'lyric_cache_' + text;
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-    
-    // Evict oldest items if we exceed 200 items in localStorage to prevent QuotaExceededError
-    const keys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('lyric_cache_')) {
-        keys.push(k);
-      }
-    }
-    if (keys.length > 200) {
-      console.log(`[Cache Eviction] Lyric cache size (${keys.length}) exceeded limit of 200. Evicting oldest entries...`);
-      // Sort keys (arbitrary order or oldest first if we had timestamps, since we don't, evict first few)
-      for (let i = 0; i < keys.length - 200; i++) {
-        localStorage.removeItem(keys[i]);
-      }
-    }
-  } catch (e) {
-    console.error('Error writing to cache', e);
-  }
-}
+// API, cache & prefetch helpers live in modules/ai-client.js & modules/ai-prefetch.js
 
 // Helper to escape raw control characters like literal newlines or tabs inside JSON string literals
 function escapeRawNewlinesInJSON(jsonStr) {
@@ -172,9 +121,12 @@ function normalizeParsedData(data) {
 
 // Fallback helper to meta-llama/llama-3.3-70b-instruct:free and others when user has $0.00 OpenRouter balance
 async function fetchOpenRouterFreeFallback(promptText, apiKey) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('Нет подключения к сети');
+  }
+
   const fallbackModels = [
     "openrouter/free",
-    "qwen/qwen-2.5-coder-32b-instruct:free",
     "meta-llama/llama-3.3-70b-instruct:free",
     "google/gemma-2-9b-it:free"
   ];
@@ -203,14 +155,19 @@ async function fetchOpenRouterFreeFallback(promptText, apiKey) {
         headers: {
           "Authorization": `Bearer ${apiKey}`,
           "Content-Type": "application/json",
-          "HTTP-Referer": "http://localhost:63079",
+          "HTTP-Referer": getOpenRouterReferer(),
           "X-Title": "AI Lyric Trainer"
         },
         body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
-        throw new Error(`Model ${modelName} returned status ${response.status}`);
+        const statusErr = new Error(`Model ${modelName} returned status ${response.status}`);
+        statusErr.status = response.status;
+        if (response.status === 401 || response.status === 402) {
+          throw statusErr;
+        }
+        throw statusErr;
       }
 
       const data = await response.json();
@@ -224,6 +181,9 @@ async function fetchOpenRouterFreeFallback(promptText, apiKey) {
       return parsed;
     } catch (err) {
       console.warn(`Fallback to model ${modelName} failed:`, err.message);
+      if (err && (err.status === 401 || err.status === 402)) {
+        throw err;
+      }
       lastError = err;
     }
   }
@@ -231,33 +191,7 @@ async function fetchOpenRouterFreeFallback(promptText, apiKey) {
   throw new Error(`All free fallback models failed. Last error: ${lastError ? lastError.message : 'Unknown'}`);
 }
 
-const songMeaningCache = {};
-
-function getCachedSongMeaning(songTitle, artistName) {
-  const key = `song_meaning_${songTitle}_${artistName}`.toLowerCase().replace(/\s+/g, '_');
-  if (songMeaningCache[key]) return songMeaningCache[key];
-  try {
-    const cached = localStorage.getItem(key);
-    if (cached) {
-      const data = JSON.parse(cached);
-      songMeaningCache[key] = data;
-      return data;
-    }
-  } catch (e) {
-    console.error('Error reading meaning from cache', e);
-  }
-  return null;
-}
-
-function setCachedSongMeaning(songTitle, artistName, data) {
-  const key = `song_meaning_${songTitle}_${artistName}`.toLowerCase().replace(/\s+/g, '_');
-  songMeaningCache[key] = data;
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-  } catch (e) {
-    console.error('Error writing meaning to cache', e);
-  }
-}
+// songMeaningCache helpers live in modules/ai-client.js
 
 // Fetch detailed translation and meaning of the song title and entire song theme
 async function fetchGeminiSongMeaning(songTitle, artistName) {
@@ -292,7 +226,7 @@ async function fetchGeminiSongMeaning(songTitle, artistName) {
         headers: {
           "Authorization": `Bearer ${currentApiKey}`,
           "Content-Type": "application/json",
-          "HTTP-Referer": "http://localhost:63079",
+          "HTTP-Referer": getOpenRouterReferer(),
           "X-Title": "AI Lyric Trainer"
         },
         body: JSON.stringify({
@@ -305,19 +239,30 @@ async function fetchGeminiSongMeaning(songTitle, artistName) {
       });
 
       if (!response.ok) {
+        if (response.status === 401 || response.status === 402) {
+          const authErr = new Error(`OpenRouter returned status ${response.status}`);
+          authErr.status = response.status;
+          throw authErr;
+        }
         console.warn(`Primary song meaning request failed with status ${response.status}. Attempting free fallback...`);
         return await fetchOpenRouterFreeFallback(promptText, currentApiKey);
       }
 
       const rawData = await response.json();
-      const textResponse = rawData.choices[0].message.content;
+      const textResponse = rawData?.choices?.[0]?.message?.content;
+      if (!textResponse) {
+        throw new Error('No response content from OpenRouter');
+      }
       return cleanAndParseJSON(textResponse);
     } catch (e) {
+      if ((e && (e.status === 401 || e.status === 402)) || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        throw e;
+      }
       console.warn('Primary OpenRouter request failed for song meaning, trying free fallback...', e);
       return await fetchOpenRouterFreeFallback(promptText, currentApiKey);
     }
   } else {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${currentApiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
 
     const requestBody = {
       contents: [
@@ -343,7 +288,8 @@ async function fetchGeminiSongMeaning(songTitle, artistName) {
     const response = await fetch(url, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "x-goog-api-key": currentApiKey
       },
       body: JSON.stringify(requestBody)
     });
@@ -389,8 +335,8 @@ async function triggerSongMeaningAnalysis(songKey) {
   }
   
   // Track for custom AI tutor chat context!
-  activeOriginalText = `Глобальный смысл и перевод названия песни "${songTitleText}" артиста ${artistNameText}`;
-  activeLineData = { text: songTitleText, translation: "" };
+  window.activeOriginalText = `Глобальный смысл и перевод названия песни "${songTitleText}" артиста ${artistNameText}`;
+  window.activeLineData = { text: songTitleText, translation: "" };
   
   // Render loading state in sidebar!
   const contentContainer = sidebarPanel.querySelector('.sidebar-content');
@@ -424,9 +370,13 @@ async function triggerSongMeaningAnalysis(songKey) {
           <div style="font-size: 2.5rem; margin-bottom: 1rem;">❌</div>
           <h3 style="margin: 0 0 0.5rem 0; font-size: 1rem; color: var(--text-main);">Ошибка загрузки разбора</h3>
           <p style="margin: 0; font-size: 0.8rem; color: var(--text-sub);">${escapeHTML(error.message) || 'Не удалось связаться с сервером AI.'}</p>
-          <button onclick="triggerSongMeaningAnalysis('${songKey}')" style="margin-top: 1rem; background: var(--accent-spotify); padding: 8px 16px; border-radius: 20px; font-size: 0.8rem; border: none; color: #000; font-weight: 700; cursor: pointer;">Повторить попытку</button>
+          <button id="retrySongMeaningBtn" type="button" style="margin-top: 1rem; background: var(--accent-spotify); padding: 8px 16px; border-radius: 20px; font-size: 0.8rem; border: none; color: #000; font-weight: 700; cursor: pointer;">Повторить попытку</button>
         </div>
       `;
+      const retryBtn = document.getElementById('retrySongMeaningBtn');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', () => triggerSongMeaningAnalysis(songKey));
+      }
     }
   }
 }
@@ -482,7 +432,7 @@ async function fetchGeminiAnalysis(stanzaText, artistName, songTitle) {
         headers: {
           "Authorization": `Bearer ${currentApiKey}`,
           "Content-Type": "application/json",
-          "HTTP-Referer": "http://localhost:63079",
+          "HTTP-Referer": getOpenRouterReferer(),
           "X-Title": "AI Lyric Trainer"
         },
         body: JSON.stringify({
@@ -496,6 +446,11 @@ async function fetchGeminiAnalysis(stanzaText, artistName, songTitle) {
 
       if (!response.ok) {
         const errText = await response.text();
+        if (response.status === 401 || response.status === 402) {
+          const authErr = new Error(`OpenRouter returned status ${response.status}: ${errText}`);
+          authErr.status = response.status;
+          throw authErr;
+        }
         console.warn(`[Gemini API] Primary OpenRouter request failed with status ${response.status}: ${errText}. Attempting free fallback...`);
         return await fetchOpenRouterFreeFallback(promptText, currentApiKey);
       }
@@ -514,12 +469,15 @@ async function fetchGeminiAnalysis(stanzaText, artistName, songTitle) {
       }
       return cleanAndParseJSON(textResponse);
     } catch (e) {
+      if ((e && (e.status === 401 || e.status === 402)) || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        throw e;
+      }
       console.warn("[Gemini API] Primary API request failed. Executing free fallback as recovery...", e);
       return await fetchOpenRouterFreeFallback(promptText, currentApiKey);
     }
   } else {
-    // Default Google Gemini 2.0 Flash API
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${currentApiKey}`;
+    // Default Google Gemini 2.5 Flash API
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
     console.log(`[Gemini API] Requesting Google Gemini translation for stanza: "${stanzaText.substring(0, 40).replace(/\n/g, ' ')}..."`);
     
     const requestBody = {
@@ -546,7 +504,8 @@ async function fetchGeminiAnalysis(stanzaText, artistName, songTitle) {
     const response = await fetch(url, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "x-goog-api-key": currentApiKey
       },
       body: JSON.stringify(requestBody)
     });
@@ -579,9 +538,9 @@ async function fetchGeminiAnalysis(stanzaText, artistName, songTitle) {
 }
 
 async function triggerSidebarAnalysis(lineData) {
-  activeLineData = lineData;
+  window.activeLineData = lineData;
   const originalText = lineData.text;
-  activeOriginalText = originalText; // Track for custom AI tutor chat
+  window.activeOriginalText = originalText; // Track for custom AI tutor chat
   
   // Retrieve current song title and artist name context
   const song = songsData[currentSongKey];
@@ -682,6 +641,9 @@ async function triggerSidebarAnalysis(lineData) {
 // Expose global methods
 if (typeof window !== "undefined") {
   window.fetchGeminiAnalysis = fetchGeminiAnalysis;
-  window.analyzeSongMeaning = analyzeSongMeaning;
+  window.fetchGeminiSongMeaning = fetchGeminiSongMeaning;
+  window.analyzeSongMeaning = triggerSongMeaningAnalysis;
+  window.triggerSongMeaningAnalysis = triggerSongMeaningAnalysis;
   window.triggerSidebarAnalysis = triggerSidebarAnalysis;
 }
+})();

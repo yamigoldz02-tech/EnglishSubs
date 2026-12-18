@@ -28,36 +28,35 @@
    * @returns {string}
    */
   
-  // ── Keyboard Layout Auto-Correction Maps ──────────────────────────────────
+  // ── Keyboard Layout Auto-Correction Maps (Letters Only — Preserves Punctuation) ──
   const CYR_TO_LAT_MAP = {
     'й':'q','ц':'w','у':'e','к':'r','е':'t','н':'y','г':'u','ш':'i','щ':'o','з':'p',
-    'х':'[','ъ':']','ф':'a','ы':'s','в':'d','а':'f','п':'g','р':'h','о':'j','л':'k',
-    'д':'l','ж':';','э':"'",'я':'z','ч':'x','с':'c','м':'v','и':'b','т':'n','ь':'m',
-    'б':',','ю':'.','ё':'`',
+    'ф':'a','ы':'s','в':'d','а':'f','п':'g','р':'h','о':'j','л':'k',
+    'д':'l','я':'z','ч':'x','с':'c','м':'v','и':'b','т':'n','ь':'m',
     'Й':'Q','Ц':'W','У':'E','К':'R','Е':'T','Н':'Y','Г':'U','Ш':'I','Щ':'O','З':'P',
-    'Х':'{','Ъ':'}','Ф':'A','Ы':'S','В':'D','А':'F','П':'G','Р':'H','О':'J','Л':'K',
-    'Д':'L','Ж':':','Э':'"','Я':'Z','Ч':'X','С':'C','М':'V','И':'B','Т':'N','Ь':'M',
-    'Б':'<','Ю':'>','Ё':'~'
+    'Ф':'A','Ы':'S','В':'D','А':'F','П':'G','Р':'H','О':'J','Л':'K',
+    'Д':'L','Я':'Z','Ч':'X','С':'C','М':'V','И':'B','Т':'N','Ь':'M'
   };
 
   const LAT_TO_CYR_MAP = {
     'q':'й','w':'ц','e':'у','r':'к','t':'е','y':'н','u':'г','i':'ш','o':'щ','p':'з',
-    '[':'х',']':'ъ','a':'ф','s':'ы','d':'в','f':'а','g':'п','h':'р','j':'о','k':'л',
-    'l':'д',';':'ж',"'":'э','z':'я','x':'ч','c':'с','v':'м','b':'и','n':'т','m':'ь',
-    ',':'б','.':'ю','`':'ё',
+    'a':'ф','s':'ы','d':'в','f':'а','g':'п','h':'р','j':'о','k':'л',
+    'l':'д','z':'я','x':'ч','c':'с','v':'м','b':'и','n':'т','m':'ь',
     'Q':'Й','W':'Ц','E':'У','R':'К','T':'Е','Y':'Н','U':'Г','I':'Ш','O':'Щ','P':'З',
-    '{':'Х','}':'Ъ','A':'Ф','S':'Ы','D':'В','F':'А','G':'П','H':'Р','J':'О','K':'Л',
-    'L':'Д',':':'Ж','"':'Э','Z':'Я','X':'Ч','C':'С','V':'М','B':'И','N':'Т','M':'Ь',
-    '<':'Б','>':'Ю','~':'Ё'
+    'A':'Ф','S':'Ы','D':'В','F':'А','G':'П','H':'Р','J':'О','K':'Л',
+    'L':'Д','Z':'Я','X':'Ч','C':'С','V':'М','B':'И','N':'Т','M':'Ь'
   };
 
   /**
-   * Real-time keyboard layout auto-correction (Cyrillic <-> Latin)
+   * Real-time keyboard layout auto-correction (Cyrillic <-> Latin),
+   * safe for mobile IME composition / swipe keyboards and punctuation.
    * @param {HTMLInputElement|null} inputEl
    * @param {'cyrToLat'|'latToCyr'} direction
+   * @param {any} [evt]
    */
-  function convertLayout(inputEl, direction) {
+  function convertLayout(inputEl, direction, evt) {
     if (!inputEl) return;
+    if (evt && evt.isComposing) return;
     const map = direction === 'cyrToLat' ? CYR_TO_LAT_MAP : LAT_TO_CYR_MAP;
     const origVal = inputEl.value;
     if (!origVal) return;
@@ -83,10 +82,70 @@
     }
   }
 
-  // ── Mastery Tracking System ─────────────────────────────────────────────
+  /**
+   * Attach mobile-IME-safe layout conversion listeners to an input
+   * @param {HTMLInputElement|null} inputEl
+   * @param {'cyrToLat'|'latToCyr'} direction
+   */
+  function bindLayoutConvert(inputEl, direction) {
+    if (!inputEl) return;
+    inputEl.addEventListener('input', (e) => convertLayout(inputEl, direction, e));
+    inputEl.addEventListener('compositionend', () => convertLayout(inputEl, direction));
+  }
+
+  // ── Mastery & Deletion Tombstone Tracking ───────────────────────────────
   // Tracks consecutive correct answers per verb. 3+ correct in a row = "learned".
   const MASTERY_KEY = 'irreg_verb_mastery';
+  const DELETED_VERBS_KEY = 'deleted_irregular_verbs';
   const MASTERY_THRESHOLD = 3;
+
+  function loadDeletedVerbsMap() {
+    try {
+      const raw = localStorage.getItem(DELETED_VERBS_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        /** @type {Record<string, number>} */
+        const migrated = {};
+        parsed.forEach(v => {
+          if (typeof v === 'string' && v.trim()) migrated[v.trim().toLowerCase()] = Date.now();
+        });
+        return migrated;
+      }
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch(e) { return {}; }
+  }
+
+  function saveDeletedVerbsMap(map) {
+    try {
+      localStorage.setItem(DELETED_VERBS_KEY, JSON.stringify(map));
+    } catch(e) {}
+  }
+
+  function markVerbDeleted(v1) {
+    if (!v1) return;
+    const map = loadDeletedVerbsMap();
+    map[v1.trim().toLowerCase()] = Date.now();
+    saveDeletedVerbsMap(map);
+  }
+
+  function unmarkVerbDeleted(v1) {
+    if (!v1) return;
+    const map = loadDeletedVerbsMap();
+    const key = v1.trim().toLowerCase();
+    if (map[key] !== undefined) {
+      delete map[key];
+      saveDeletedVerbsMap(map);
+    }
+  }
+
+  function isVerbTombstoned(v1, updatedAt = 0, deletedMap = null) {
+    if (!v1) return false;
+    const map = deletedMap || loadDeletedVerbsMap();
+    const delTs = map[v1.trim().toLowerCase()];
+    if (!delTs) return false;
+    return (updatedAt || 0) <= delTs;
+  }
 
   function loadMastery() {
     try {
@@ -113,6 +172,7 @@
     m[key].streak++;
     m[key].lastCorrect = Date.now();
     saveMastery(m);
+    updateHeaderStats();
   }
 
   /**
@@ -126,6 +186,7 @@
     if (!m[key]) m[key] = { streak: 0, lastCorrect: 0 };
     m[key].streak = 0;
     saveMastery(m);
+    updateHeaderStats();
   }
 
   /**
@@ -191,20 +252,22 @@
    * Load user-defined custom irregular verbs from localStorage
    */
     let listenersBound = false;
+    /** @type {string|null} */
+    let editingOriginalV1 = null;
 
   const IRREGULAR_VERBS_MODAL_HTML = `
-<div class="modal-overlay" id="irregularVerbsModal" style="display: none; z-index: 200050;">
+<div class="modal-overlay" id="irregularVerbsModal" style="display: none; z-index: 10120;">
     <div class="modal-card" style="width: 700px; max-width: 95%; height: 82vh; display: flex; flex-direction: column;">
       <div class="mobile-drag-handle"></div>
 
       <div class="modal-header" style="flex-shrink: 0;">
-        <h3 style="display: flex; align-items: center; gap: 8px;">
-          <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></svg>
-          <span>Неправильные глаголы</span>
+        <h3 class="irreg-modal-title" style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+          <svg class="ui-icon" width="18" height="18" style="flex-shrink: 0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></svg>
+          <span class="irreg-modal-title-text">Неправильные глаголы</span>
         </h3>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span id="irregTotalCountBadge" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;"></span>
-          <span id="irregInDictCountBadge" style="font-size: 0.72rem; color: var(--accent-spotify); font-weight: 700;"></span>
+        <div class="irreg-header-meta" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+          <span id="irregTotalCountBadge" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600; white-space: nowrap;"></span>
+          <span id="irregInDictCountBadge" style="font-size: 0.72rem; color: var(--accent-spotify); font-weight: 700; white-space: nowrap;"></span>
           <button class="modal-close-btn" id="closeIrregularVerbsBtn" title="Закрыть">✕</button>
         </div>
       </div>
@@ -224,43 +287,44 @@
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex-shrink: 0;">
             <div class="premium-search-box" style="flex-grow: 1; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass);">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="opacity: 0.5; color: var(--text-main); flex-shrink: 0;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input type="text" id="irregSearchInput" placeholder="Поиск по формам или переводу..." style="background: transparent; border: none; color: var(--text-main); font-size: 0.85rem; outline: none; width: 100%;">
+              <input type="text" id="irregSearchInput" placeholder="Поиск по формам или переводу..." enterkeyhint="search" style="background: transparent; border: none; color: var(--text-main); font-size: 0.85rem; outline: none; width: 100%;">
             </div>
           </div>
 
           <!-- Filter Pills -->
-          <div style="display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0;">
+          <div class="irreg-filter-row" style="display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0;">
             <button class="irreg-filter-pill active" data-filter="all">Все глаголы</button>
             <button class="irreg-filter-pill" data-filter="not_learned">Неизученные</button>
             <button class="irreg-filter-pill" data-filter="in_dict">В моём словаре</button>
           </div>
 
           <!-- Action row -->
-          <div style="display: flex; gap: 8px; flex-shrink: 0; align-items: center; justify-content: space-between; flex-wrap: wrap;">
-            <button id="irregAddCustomVerbBtn" class="modal-btn secondary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 5px;">
+          <div class="irreg-action-row" style="display: flex; gap: 8px; flex-shrink: 0; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+            <button id="irregAddCustomVerbBtn" class="modal-btn secondary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 14px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
               <span>+ Добавить свой глагол</span>
             </button>
-            <button id="irregLaunchTrainFromCatBtn" class="modal-btn primary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 16px; border-radius: 10px;">
+            <button id="irregLaunchTrainFromCatBtn" class="modal-btn primary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 16px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;">
               <span>Начать тренировку</span>
             </button>
           </div>
 
-          <!-- Form to add custom verb (collapsible) -->
+          <!-- Form to add / edit custom verb (collapsible) -->
           <div id="irregAddCustomForm" style="display: none; flex-direction: column; gap: 10px; padding: 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: 14px; flex-shrink: 0; animation: fadeIn 0.2s ease;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Новый неправильный глагол</span>
-              <button id="irregCloseCustomFormBtn" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; line-height: 1;">✕</button>
+              <span id="irregCustomFormTitle" style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">Новый неправильный глагол</span>
+              <button id="irregCloseCustomFormBtn" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 4px;" aria-label="Закрыть форму">✕</button>
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-              <input type="text" id="irregCustomV1" class="irreg-text-input" placeholder="V1 (Infinitive), напр: go" style="padding: 7px 10px; font-size: 0.82rem;" autocomplete="off">
-              <input type="text" id="irregCustomV2" class="irreg-text-input" placeholder="V2 (Past Simple), напр: went" style="padding: 7px 10px; font-size: 0.82rem;" autocomplete="off">
-              <input type="text" id="irregCustomV3" class="irreg-text-input" placeholder="V3 (Participle), напр: gone" style="padding: 7px 10px; font-size: 0.82rem;" autocomplete="off">
+            <div class="irreg-custom-forms-grid">
+              <input type="text" id="irregCustomV1" class="irreg-text-input" placeholder="V1 (Infinitive), напр: go" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+              <input type="text" id="irregCustomV2" class="irreg-text-input" placeholder="V2 (Past Simple), напр: went" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+              <input type="text" id="irregCustomV3" class="irreg-text-input" placeholder="V3 (Participle), напр: gone" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <input type="text" id="irregCustomTrans" class="irreg-text-input" placeholder="Перевод (русский), напр: идти" style="padding: 7px 10px; font-size: 0.82rem;" autocomplete="off">
-              <input type="text" id="irregCustomExample" class="irreg-text-input" placeholder="Пример предложения (опционально)" style="padding: 7px 10px; font-size: 0.82rem;" autocomplete="off">
+            <div id="irregAutofillSuggestions" class="irreg-autofill-suggestions" style="display: none;"></div>
+            <div class="irreg-custom-meta-grid">
+              <input type="text" id="irregCustomTrans" class="irreg-text-input" placeholder="Перевод (русский), напр: идти" autocomplete="off" enterkeyhint="next">
+              <input type="text" id="irregCustomExample" class="irreg-text-input" placeholder="Пример предложения (опционально)" autocomplete="off" enterkeyhint="done">
             </div>
-            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+            <div class="irreg-custom-actions" style="display: flex; justify-content: flex-end; gap: 8px;">
               <button id="irregCancelCustomBtn" class="modal-btn secondary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 14px; border-radius: 10px;">Отмена</button>
               <button id="irregSaveCustomBtn" class="modal-btn primary-btn" style="font-size: 0.75rem; margin: 0; padding: 6px 16px; border-radius: 10px;">Сохранить глагол</button>
             </div>
@@ -276,7 +340,7 @@
         <div id="irregTrainerView" style="display: none; flex-direction: column; gap: 0.75rem; flex-grow: 1; min-height: 0; overflow: hidden;">
 
           <!-- Trainer Settings Row -->
-          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex-shrink: 0;">
+          <div class="irreg-trainer-settings-row" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex-shrink: 0;">
             <select id="irregTrainerModeSelect" class="premium-select-filter" style="flex: 1; min-width: 130px;">
               <option value="input">Ввод 3 форм</option>
               <option value="flashcard">Карточки</option>
@@ -291,8 +355,8 @@
 
           <!-- Progress Bar -->
           <div style="flex-shrink: 0; display: flex; align-items: center; gap: 10px;">
-            <div style="flex-grow: 1; height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-              <div id="irregTrainerProgressBar" style="height: 100%; width: 0%; background: var(--accent-spotify); border-radius: 3px; transition: width 0.3s ease;"></div>
+            <div class="irreg-progress-track" style="flex-grow: 1; height: 6px; border-radius: 3px; overflow: hidden;">
+              <div id="irregTrainerProgressBar" class="irreg-progress-fill" style="height: 100%; width: 0%; border-radius: 3px; transition: width 0.3s ease;"></div>
             </div>
             <span id="irregTrainerProgressText" style="font-size: 0.75rem; font-weight: 700; color: var(--text-sub); white-space: nowrap;">0 / 0</span>
           </div>
@@ -315,6 +379,8 @@
         </div>
 
       </div>
+    </div>
+</div>
 `;
 
   /**
@@ -340,16 +406,23 @@
   function loadCustomVerbs() {
     try {
       const customsMap = new Map();
+      const deletedMap = loadDeletedVerbsMap();
+      let needsStorageSave = false;
 
       // 1. Direct saved 'custom_irregular_verbs'
       const saved = localStorage.getItem('custom_irregular_verbs');
-      if (saved) {
+      if (saved !== null) {
         try {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed)) {
             parsed.forEach(c => {
               if (c && c.v1) {
                 const key = c.v1.trim().toLowerCase();
+                const updatedAt = typeof c.updatedAt === 'number' ? c.updatedAt : 0;
+                if (isVerbTombstoned(key, updatedAt, deletedMap)) {
+                  needsStorageSave = true;
+                  return;
+                }
                 customsMap.set(key, {
                   v1: c.v1.trim(),
                   v2: c.v2 ? c.v2.trim() : '',
@@ -357,7 +430,8 @@
                   translation: c.translation ? c.translation.trim() : '',
                   example: c.example ? c.example.trim() : '',
                   group: 'custom',
-                  isCustom: true
+                  isCustom: true,
+                  updatedAt: updatedAt
                 });
               }
             });
@@ -365,66 +439,74 @@
         } catch(e) {}
       }
 
-      // 2. Recovery from last sync payloads in localStorage
-      try {
-        const lastSyncKey = Object.keys(localStorage).find(k => k.startsWith('last_sync_payload_'));
-        if (lastSyncKey) {
-          const lastSyncStr = localStorage.getItem(lastSyncKey);
-          if (lastSyncStr) {
-            const lastSync = JSON.parse(lastSyncStr);
-            if (lastSync && lastSync['custom_irregular_verbs']) {
-              const prevCustoms = JSON.parse(lastSync['custom_irregular_verbs']);
-              if (Array.isArray(prevCustoms)) {
-                prevCustoms.forEach(c => {
-                  if (c && c.v1) {
-                    const key = c.v1.trim().toLowerCase();
-                    if (!customsMap.has(key)) {
-                      customsMap.set(key, {
-                        v1: c.v1.trim(),
-                        v2: c.v2 ? c.v2.trim() : '',
-                        v3: c.v3 ? c.v3.trim() : '',
-                        translation: c.translation ? c.translation.trim() : '',
-                        example: c.example ? c.example.trim() : '',
-                        group: 'custom',
-                        isCustom: true
-                      });
+      // 2 & 3. Recovery from last sync payload & mastery ONLY if 'custom_irregular_verbs' was never initialized (saved === null)
+      if (saved === null) {
+        try {
+          const lastSyncKey = Object.keys(localStorage).find(k => k.startsWith('last_sync_payload_'));
+          if (lastSyncKey) {
+            const lastSyncStr = localStorage.getItem(lastSyncKey);
+            if (lastSyncStr) {
+              const lastSync = JSON.parse(lastSyncStr);
+              if (lastSync && lastSync['custom_irregular_verbs']) {
+                const prevCustoms = JSON.parse(lastSync['custom_irregular_verbs']);
+                if (Array.isArray(prevCustoms)) {
+                  prevCustoms.forEach(c => {
+                    if (c && c.v1) {
+                      const key = c.v1.trim().toLowerCase();
+                      const updatedAt = typeof c.updatedAt === 'number' ? c.updatedAt : 0;
+                      if (!customsMap.has(key) && !isVerbTombstoned(key, updatedAt, deletedMap)) {
+                        customsMap.set(key, {
+                          v1: c.v1.trim(),
+                          v2: c.v2 ? c.v2.trim() : '',
+                          v3: c.v3 ? c.v3.trim() : '',
+                          translation: c.translation ? c.translation.trim() : '',
+                          example: c.example ? c.example.trim() : '',
+                          group: 'custom',
+                          isCustom: true,
+                          updatedAt: updatedAt
+                        });
+                        needsStorageSave = true;
+                      }
                     }
-                  }
-                });
-              }
-            }
-          }
-        }
-      } catch(e) {}
-
-      // 3. Recovery from 'irreg_verb_mastery' (all verbs user trained on)
-      try {
-        const masteryStr = localStorage.getItem('irreg_verb_mastery');
-        if (masteryStr) {
-          const mastery = JSON.parse(masteryStr);
-          if (mastery && typeof mastery === 'object') {
-            Object.keys(mastery).forEach(vKey => {
-              const clean = vKey.trim().toLowerCase();
-              if (clean && !customsMap.has(clean)) {
-                const ref = typeof window.findIrregularVerb === 'function' ? window.findIrregularVerb(clean) : null;
-                if (ref) {
-                  customsMap.set(clean, {
-                    v1: ref.v1,
-                    v2: ref.v2,
-                    v3: ref.v3,
-                    translation: ref.translation,
-                    example: ref.example || '',
-                    group: 'custom',
-                    isCustom: true
                   });
                 }
               }
-            });
+            }
           }
-        }
-      } catch(e) {}
+        } catch(e) {}
 
-      // 4. FULL RECOVERY FROM PERSONAL DICTIONARY
+        try {
+          const masteryStr = localStorage.getItem('irreg_verb_mastery');
+          if (masteryStr) {
+            const mastery = JSON.parse(masteryStr);
+            if (mastery && typeof mastery === 'object') {
+              Object.keys(mastery).forEach(vKey => {
+                const clean = vKey.trim().toLowerCase();
+                if (clean && !customsMap.has(clean) && !isVerbTombstoned(clean, 0, deletedMap)) {
+                  const ref = typeof window.findIrregularVerb === 'function' ? window.findIrregularVerb(clean, true) : null;
+                  if (ref) {
+                    customsMap.set(clean, {
+                      v1: ref.v1,
+                      v2: ref.v2,
+                      v3: ref.v3,
+                      translation: ref.translation,
+                      example: ref.example || '',
+                      group: 'custom',
+                      isCustom: true,
+                      updatedAt: 0
+                    });
+                    needsStorageSave = true;
+                  }
+                }
+              });
+            }
+          }
+        } catch(e) {}
+      }
+
+      // 4. SYNC EXPLICIT IRREGULAR VERBS FROM PERSONAL DICTIONARY
+      // Only imports entries explicitly marked as irregular verbs or formatted as 3 verb forms,
+      // preventing ordinary nouns/adjectives (e.g. "wind", "bit", "saw", "left") from turning into irregular verbs.
       let dict = [];
       if (typeof window.personalDictionary !== 'undefined' && Array.isArray(window.personalDictionary) && window.personalDictionary.length > 0) {
         dict = window.personalDictionary;
@@ -439,7 +521,7 @@
         let dictUpdated = false;
 
         dict.forEach(w => {
-          if (!w) return;
+          if (!w || w.type === 'phrase') return;
           const rawWord = (w.v1 || w.word || '').trim();
           if (!rawWord) return;
 
@@ -449,6 +531,12 @@
           let translation = (w.translation || '').trim();
           let example = (w.example || '').trim();
 
+          const isExplicitIrreg = !!(
+            w.isIrregular ||
+            w.category === 'Неправильные глаголы' ||
+            (Array.isArray(w.categories) && w.categories.includes('Неправильные глаголы'))
+          );
+
           // Case A: Entry already has explicit v1, v2, v3
           if (w.v1 && w.v2 && w.v3) {
             v1 = w.v1.trim();
@@ -456,56 +544,40 @@
             v3 = w.v3.trim();
           }
 
-          // Case B: Word string has 3 forms separated by delimiter
-          // e.g. "go, went, gone" or "go - went - gone" or "go / went / gone" or "go went gone"
+          // Case B: Word string has 3 forms separated by explicit delimiter (e.g. "go, went, gone" or "go - went - gone")
           if (!v1) {
+            const hasExplicitSep = /[,/\-–—]/.test(rawWord);
             const parts = rawWord.split(/[\s,/\-–—]+/).map(s => s.trim()).filter(Boolean);
-            if (parts.length === 3) {
+            const looksLikeVerbTriple = parts.length === 3 && parts.every(p => /^[a-z]+$/i.test(p));
+            if (looksLikeVerbTriple && hasExplicitSep && (isExplicitIrreg || (typeof window.findIrregularVerb === 'function' && window.findIrregularVerb(parts[0], true)))) {
               v1 = parts[0];
               v2 = parts[1];
               v3 = parts[2];
             }
           }
 
-          // Case C: Check if rawWord matches ANY known irregular verb in reference dataset
-          if (!v1 && typeof window.findIrregularVerb === 'function') {
-            const ref = window.findIrregularVerb(rawWord);
-            if (ref) {
-              v1 = ref.v1;
-              v2 = ref.v2;
-              v3 = ref.v3;
-              if (!translation) translation = ref.translation;
-              if (!example) example = ref.example || '';
-            }
-          }
-
-          // Case D: Explicit irregular flags or categories
-          if (!v1) {
-            const isFlagged = w.isIrregular ||
-              w.category === 'Неправильные глаголы' ||
-              w.category === 'Базовые глаголы' ||
-              w.customCategory === 'Глаголы' ||
-              (Array.isArray(w.categories) && w.categories.includes('Неправильные глаголы'));
-            
-            if (isFlagged) {
-              v1 = rawWord;
-              if (w.v2) v2 = w.v2.trim();
-              if (w.v3) v3 = w.v3.trim();
-              if ((!v2 || !v3) && typeof window.findIrregularVerb === 'function') {
-                const ref = window.findIrregularVerb(v1);
-                if (ref) {
-                  v1 = ref.v1;
-                  v2 = ref.v2;
-                  v3 = ref.v3;
-                  if (!translation) translation = ref.translation;
-                }
+          // Case C: Explicitly flagged irregular verb or placed in 'Неправильные глаголы' folder
+          if (!v1 && isExplicitIrreg) {
+            v1 = rawWord;
+            if (w.v2) v2 = w.v2.trim();
+            if (w.v3) v3 = w.v3.trim();
+            if ((!v2 || !v3) && typeof window.findIrregularVerb === 'function') {
+              const ref = window.findIrregularVerb(v1, true) || window.findIrregularVerb(v1, false);
+              if (ref) {
+                v1 = ref.v1;
+                v2 = v2 || ref.v2;
+                v3 = v3 || ref.v3;
+                if (!translation) translation = ref.translation;
+                if (!example) example = ref.example || '';
               }
             }
           }
 
-          // If identified as irregular verb:
           if (v1) {
             const key = v1.toLowerCase();
+            if (isVerbTombstoned(key, w.addedAt || 0, deletedMap)) {
+              return;
+            }
             if (!customsMap.has(key)) {
               customsMap.set(key, {
                 v1: v1,
@@ -514,13 +586,15 @@
                 translation: translation,
                 example: example,
                 group: 'custom',
-                isCustom: true
+                isCustom: true,
+                updatedAt: w.addedAt || 0
               });
+              needsStorageSave = true;
             } else {
               const existing = customsMap.get(key);
-              if (!existing.v2 && v2) existing.v2 = v2;
-              if (!existing.v3 && v3) existing.v3 = v3;
-              if (!existing.translation && translation) existing.translation = translation;
+              if (!existing.v2 && v2) { existing.v2 = v2; needsStorageSave = true; }
+              if (!existing.v3 && v3) { existing.v3 = v3; needsStorageSave = true; }
+              if (!existing.translation && translation) { existing.translation = translation; needsStorageSave = true; }
             }
 
             // Sync enriched forms back to personalDictionary entry
@@ -549,19 +623,19 @@
 
       const allCustoms = Array.from(customsMap.values());
 
-      // Save back to localStorage so custom_irregular_verbs stays complete
-      try {
-        localStorage.setItem('custom_irregular_verbs', JSON.stringify(allCustoms));
-      } catch(e) {}
+      if (needsStorageSave && (allCustoms.length > 0 || saved !== null)) {
+        try {
+          localStorage.setItem('custom_irregular_verbs', JSON.stringify(allCustoms));
+        } catch(e) {}
+      }
 
-      // Populate window.irregularVerbsData
-      if (!window.irregularVerbsData) window.irregularVerbsData = [];
-      window.irregularVerbsData = window.irregularVerbsData.filter(v => !v.isCustom);
-      allCustoms.forEach(c => {
-        window.irregularVerbsData.unshift(c);
-      });
+      // Populate window.irregularVerbsData preserving user order (no reverse-unshift loop)
+      const builtIns = Array.isArray(window.irregularVerbsData)
+        ? window.irregularVerbsData.filter(v => !v.isCustom)
+        : [];
+      window.irregularVerbsData = [...allCustoms, ...builtIns];
 
-      console.log(`[IrregularVerbs] Loaded ${allCustoms.length} irregular verbs.`);
+      console.debug(`[IrregularVerbs] Loaded ${allCustoms.length} irregular verbs.`);
 
       // Update catalog and stats if DOM is ready
       renderCatalog();
@@ -573,28 +647,47 @@
   }
 
   /**
-   * Delete custom irregular verb
+   * Delete custom irregular verb cleanly (records tombstone so sync/recovery never resurrects it,
+   * resets mastery, and unlinks irregular metadata in personalDictionary without destroying user word/Leitner level)
    * @param {string} v1
    */
   function deleteCustomVerb(v1) {
     if (!v1) return;
     try {
+      const cleanKey = v1.trim().toLowerCase();
+      markVerbDeleted(cleanKey);
+      resetVerbMastery(cleanKey);
+
       const saved = localStorage.getItem('custom_irregular_verbs');
+      let customs = [];
       if (saved) {
-        let customs = JSON.parse(saved);
-        if (Array.isArray(customs)) {
-          customs = customs.filter(c => c.v1.toLowerCase() !== v1.toLowerCase());
-          localStorage.setItem('custom_irregular_verbs', JSON.stringify(customs));
-        }
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) customs = parsed;
+        } catch(e) {}
       }
+      customs = customs.filter(c => c && c.v1 && c.v1.trim().toLowerCase() !== cleanKey);
+      localStorage.setItem('custom_irregular_verbs', JSON.stringify(customs));
+
       if (window.irregularVerbsData) {
-        window.irregularVerbsData = window.irregularVerbsData.filter(v => !(v.isCustom && v.v1.toLowerCase() === v1.toLowerCase()));
+        window.irregularVerbsData = window.irregularVerbsData.filter(v => !(v.isCustom && v.v1.toLowerCase() === cleanKey));
       }
-      // Also remove from personal dictionary if present
-      if (typeof window.personalDictionary !== 'undefined') {
+
+      // Unflag irregular metadata in personalDictionary without deleting the user's vocabulary word & Leitner progress
+      if (typeof window.personalDictionary !== 'undefined' && Array.isArray(window.personalDictionary)) {
         const inDict = getDictEntry(v1);
         if (inDict) {
-          window.personalDictionary = window.personalDictionary.filter(w => w !== inDict);
+          delete inDict.isIrregular;
+          delete inDict.v1;
+          delete inDict.v2;
+          delete inDict.v3;
+          if (Array.isArray(inDict.categories)) {
+            inDict.categories = inDict.categories.filter(cat => cat !== 'Неправильные глаголы');
+            if (inDict.categories.length === 0) inDict.categories = ['Общее'];
+          }
+          if (inDict.category === 'Неправильные глаголы') {
+            inDict.category = (Array.isArray(inDict.categories) && inDict.categories[0]) ? inDict.categories[0] : 'Общее';
+          }
           if (typeof window.saveDictionaryToStorage === 'function') window.saveDictionaryToStorage();
           if (typeof window.renderDictWordsList === 'function') window.renderDictWordsList();
         }
@@ -602,7 +695,7 @@
       renderCatalog();
       updateHeaderStats();
       if (typeof window.showToast === 'function') {
-        window.showToast(`Глагол ${v1} удалён.`);
+        window.showToast(`Глагол ${v1} удалён из списка неправильных глаголов.`);
       }
     } catch(e) {
       console.warn('Failed to delete custom verb:', e);
@@ -612,8 +705,9 @@
   /**
    * Toggle irregular verb in Personal Dictionary
    * @param {any} verbObj
+   * @param {boolean} [silent=false]
    */
-  function toggleVerbInDict(verbObj) {
+  function toggleVerbInDict(verbObj, silent = false) {
     if (!verbObj || !verbObj.v1) return;
     if (typeof window.personalDictionary === 'undefined') window.personalDictionary = [];
 
@@ -622,8 +716,9 @@
       // Remove from dictionary
       window.personalDictionary = window.personalDictionary.filter(w => w !== existing);
       if (typeof window.saveDictionaryToStorage === 'function') window.saveDictionaryToStorage();
+      if (typeof window.updateSavedWordsCount === 'function') window.updateSavedWordsCount();
       if (typeof window.renderDictWordsList === 'function') window.renderDictWordsList();
-      if (typeof window.showToast === 'function') {
+      if (!silent && typeof window.showToast === 'function') {
         window.showToast(`Глагол ${verbObj.v1} удалён из словаря`);
       }
     } else {
@@ -659,8 +754,12 @@
 
       window.personalDictionary.unshift(newEntry);
       if (typeof window.saveDictionaryToStorage === 'function') window.saveDictionaryToStorage();
+      if (typeof window.updateSavedWordsCount === 'function') window.updateSavedWordsCount();
       if (typeof window.renderDictWordsList === 'function') window.renderDictWordsList();
-      if (typeof window.showToast === 'function') {
+      if (window.DailyTracker && typeof window.DailyTracker.recordWordAdded === 'function') {
+        window.DailyTracker.recordWordAdded(newEntry);
+      }
+      if (!silent && typeof window.showToast === 'function') {
         window.showToast(`Глагол ${verbObj.v1} (${verbObj.v2}, ${verbObj.v3}) добавлен в словарь`);
       }
     }
@@ -730,22 +829,45 @@
   }
 
   /**
-   * Pronounce all 3 verb forms in sequence using SpeechSynthesis
+   * Pronounce verb forms in sequence using SpeechSynthesis
+   * (supports single V1 when v2/v3 are omitted, and fixes /rɛd/ pronunciation for V2/V3 of "read")
    * @param {string} v1
-   * @param {string} v2
-   * @param {string} v3
+   * @param {string} [v2]
+   * @param {string} [v3]
+   * @param {boolean} [notifyUnsupported]
    */
-  function speakForms(v1, v2, v3) {
-    if (!('speechSynthesis' in window)) return;
+  function speakForms(v1, v2, v3, notifyUnsupported = false) {
+    if (!('speechSynthesis' in window)) {
+      if (notifyUnsupported && typeof window.showToast === 'function') {
+        window.showToast('Озвучивание не поддерживается на этом устройстве.', 'error');
+      }
+      return;
+    }
     window.speechSynthesis.cancel();
 
-    // Clean up slashes like "was / were" into spoken words
-    const cleanV2 = v2 ? v2.replace(/\s*\/\s*/g, ', or ') : '';
-    const cleanV3 = v3 ? v3.replace(/\s*\/\s*/g, ', or ') : '';
-    const text = `${v1}... ${cleanV2}... ${cleanV3}`;
+    const isReadVerb = v1 && v1.trim().toLowerCase() === 'read';
+    const normalizeSpokenForm = (form, isPastForm) => {
+      if (!form) return '';
+      let cleaned = form.replace(/\([^)]*\)|\[[^\]]*\]/g, '').trim();
+      if (isReadVerb && isPastForm) {
+        cleaned = cleaned.replace(/\bread\b/gi, 'red');
+      }
+      return cleaned.replace(/\s*\/\s*/g, ', or ');
+    };
 
-    const utterance = new SpeechSynthesisUtterance(text);
+    const spokenParts = [
+      normalizeSpokenForm(v1, false),
+      normalizeSpokenForm(v2 || '', true),
+      normalizeSpokenForm(v3 || '', true)
+    ].filter(Boolean);
+    if (spokenParts.length === 0) return;
+
+    const utterance = new SpeechSynthesisUtterance(spokenParts.join('... '));
     utterance.lang = 'en-US';
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const enVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha')))
+      || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+    if (enVoice) utterance.voice = enVoice;
     utterance.rate = 0.85;
     window.speechSynthesis.speak(utterance);
   }
@@ -757,6 +879,7 @@
     const all = window.irregularVerbsData || [];
     const totalCountEl = document.getElementById('irregTotalCountBadge');
     const inDictCountEl = document.getElementById('irregInDictCountBadge');
+    const navCountEl = document.getElementById('navIrregularCount');
     
     let learnedCount = 0;
     let dictCount = 0;
@@ -770,6 +893,57 @@
     }
     if (inDictCountEl) {
       inDictCountEl.textContent = `${dictCount} в словаре`;
+    }
+    if (navCountEl) {
+      navCountEl.textContent = String(all.length);
+    }
+  }
+
+  /**
+   * Open custom verb form for creating a new verb or editing an existing one
+   * @param {any|null} [verbToEdit=null]
+   */
+  function openCustomVerbForm(verbToEdit = null) {
+    const customForm = document.getElementById('irregAddCustomForm');
+    if (!customForm) return;
+    const titleEl = document.getElementById('irregCustomFormTitle');
+    const saveBtn = document.getElementById('irregSaveCustomBtn');
+    const suggEl = document.getElementById('irregAutofillSuggestions');
+    const v1Inp = /** @type {HTMLInputElement|null} */ (document.getElementById('irregCustomV1'));
+    const v2Inp = /** @type {HTMLInputElement|null} */ (document.getElementById('irregCustomV2'));
+    const v3Inp = /** @type {HTMLInputElement|null} */ (document.getElementById('irregCustomV3'));
+    const transInp = /** @type {HTMLInputElement|null} */ (document.getElementById('irregCustomTrans'));
+    const exInp = /** @type {HTMLInputElement|null} */ (document.getElementById('irregCustomExample'));
+
+    editingOriginalV1 = (verbToEdit && verbToEdit.v1) ? verbToEdit.v1.trim().toLowerCase() : null;
+    if (titleEl) titleEl.textContent = editingOriginalV1 ? `Редактировать глагол «${verbToEdit.v1}»` : 'Новый неправильный глагол';
+    if (saveBtn) saveBtn.textContent = editingOriginalV1 ? 'Сохранить изменения' : 'Сохранить глагол';
+    if (suggEl) {
+      suggEl.style.display = 'none';
+      suggEl.innerHTML = '';
+    }
+
+    if (v1Inp) v1Inp.value = verbToEdit ? (verbToEdit.v1 || '') : '';
+    if (v2Inp) v2Inp.value = verbToEdit ? (verbToEdit.v2 || '') : '';
+    if (v3Inp) v3Inp.value = verbToEdit ? (verbToEdit.v3 || '') : '';
+    if (transInp) transInp.value = verbToEdit ? (verbToEdit.translation || '') : '';
+    if (exInp) exInp.value = verbToEdit ? (verbToEdit.example || '') : '';
+
+    customForm.style.display = 'flex';
+    if (v1Inp) v1Inp.focus();
+    setTimeout(() => {
+      customForm.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 150);
+  }
+
+  function closeCustomVerbForm() {
+    editingOriginalV1 = null;
+    const customForm = document.getElementById('irregAddCustomForm');
+    const suggEl = document.getElementById('irregAutofillSuggestions');
+    if (customForm) customForm.style.display = 'none';
+    if (suggEl) {
+      suggEl.style.display = 'none';
+      suggEl.innerHTML = '';
     }
   }
 
@@ -850,8 +1024,11 @@
 
         <div class="irreg-card-actions">
           ${item.isCustom ? `
-            <button class="irreg-btn-del-custom" style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; outline: none; flex-shrink: 0;" title="Удалить свой глагол">
+            <button class="irreg-btn-del-custom" title="Удалить глагол" aria-label="Удалить глагол">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            </button>
+            <button class="irreg-btn-edit-custom" title="Редактировать глагол" aria-label="Редактировать глагол">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
           ` : ''}
           <button class="irreg-btn-speak" title="Озвучить 3 формы" aria-label="Озвучить">
@@ -870,9 +1047,24 @@
       if (item.isCustom) {
         const delBtn = card.querySelector('.irreg-btn-del-custom');
         if (delBtn) {
-          delBtn.addEventListener('click', (e) => {
+          delBtn.addEventListener('click', async (e) => {
             e.stopPropagation();
+            if (typeof window.showCustomConfirm === 'function') {
+              const confirmed = await window.showCustomConfirm(
+                'Удалить глагол?',
+                `Удалить «${item.v1} (${item.v2}, ${item.v3})» из списка неправильных глаголов?`,
+                { isDestructive: true, okText: 'Удалить', cancelText: 'Отмена' }
+              );
+              if (!confirmed) return;
+            }
             deleteCustomVerb(item.v1);
+          });
+        }
+        const editBtn = card.querySelector('.irreg-btn-edit-custom');
+        if (editBtn) {
+          editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openCustomVerbForm(item);
           });
         }
       }
@@ -881,7 +1073,7 @@
       if (speakBtn) {
         speakBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          speakForms(item.v1, item.v2, item.v3);
+          speakForms(item.v1, item.v2, item.v3, true);
         });
       }
 
@@ -970,6 +1162,12 @@
    * Close Irregular Verbs Hub Modal
    */
   function closeModal() {
+    if (typeof window.clearIrregularVerbsTrainerTimer === 'function') {
+      window.clearIrregularVerbsTrainerTimer();
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
     const modal = document.getElementById('irregularVerbsModal');
     if (!modal) return;
     if (typeof window.closeModalEl === 'function') {
@@ -977,6 +1175,26 @@
     } else {
       modal.style.display = 'none';
     }
+  }
+
+  /**
+   * Handle mobile hardware/gesture Back navigation inside Irregular Verbs modal.
+   * Returns 'substep' if an inner view/form was closed without closing the modal,
+   * or 'closed' if the modal itself was closed.
+   * @returns {'substep'|'closed'}
+   */
+  function handleModalBack() {
+    const customForm = document.getElementById('irregAddCustomForm');
+    if (activeTab === 'catalog' && customForm && customForm.style.display && customForm.style.display !== 'none') {
+      closeCustomVerbForm();
+      return 'substep';
+    }
+    if (activeTab === 'trainer') {
+      switchTab('catalog');
+      return 'substep';
+    }
+    closeModal();
+    return 'closed';
   }
 
   /**
@@ -991,17 +1209,25 @@
     const viewTrainer = document.getElementById('irregTrainerView');
 
     if (tab === 'catalog') {
+      if (typeof window.clearIrregularVerbsTrainerTimer === 'function') {
+        window.clearIrregularVerbsTrainerTimer();
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       if (tabCatBtn) tabCatBtn.classList.add('active');
       if (tabTrainBtn) tabTrainBtn.classList.remove('active');
       if (viewCatalog) viewCatalog.style.display = 'flex';
       if (viewTrainer) viewTrainer.style.display = 'none';
       renderCatalog();
+      updateHeaderStats();
     } else {
       if (tabTrainBtn) tabTrainBtn.classList.add('active');
       if (tabCatBtn) tabCatBtn.classList.remove('active');
       if (viewTrainer) viewTrainer.style.display = 'flex';
       if (viewCatalog) viewCatalog.style.display = 'none';
-      if (typeof window.startIrregularVerbsTrainer === 'function') {
+      const hasActiveSession = typeof window.isIrregularTrainerActive === 'function' && window.isIrregularTrainerActive();
+      if (!hasActiveSession && typeof window.startIrregularVerbsTrainer === 'function') {
         window.startIrregularVerbsTrainer();
       }
     }
@@ -1016,20 +1242,9 @@
     if (!modal) return;
     listenersBound = true;
 
-    // Modal Close
+    // Modal Close (backdrop click intentionally disabled)
     const closeBtn = document.getElementById('closeIrregularVerbsBtn');
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
-
-    // Modal backdrop click
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        // If user is actively in a trainer session, do NOT close on accidental backdrop tap
-        if (activeTab === 'trainer' && typeof window.isIrregularTrainerActive === 'function' && window.isIrregularTrainerActive()) {
-          return;
-        }
-        closeModal();
-      }
-    });
 
     // Tab buttons
     const tabCatBtn = document.getElementById('irregTabCatalog');
@@ -1066,11 +1281,27 @@
       });
     }
 
-    // Start training button from catalog
+    // Start training button from catalog (respects active catalog filter pill)
     const launchTrainBtn = document.getElementById('irregLaunchTrainFromCatBtn');
     if (launchTrainBtn) {
       launchTrainBtn.addEventListener('click', () => {
+        /** @type {any} */
+        let targetScope = undefined;
+        if (catalogFilter === 'in_dict') {
+          targetScope = 'my_verbs';
+        } else if (catalogFilter === 'not_learned') {
+          targetScope = 'not_learned';
+        } else if (catalogFilter === 'all') {
+          const allVerbs = window.irregularVerbsData || [];
+          const hasUnlearned = allVerbs.some(v => !isVerbLearned(v.v1));
+          if (allVerbs.length > 0 && !hasUnlearned) {
+            targetScope = 'all';
+          }
+        }
         switchTab('trainer');
+        if (targetScope && typeof window.startIrregularVerbsTrainer === 'function') {
+          window.startIrregularVerbsTrainer(targetScope, undefined);
+        }
       });
     }
 
@@ -1114,32 +1345,126 @@
     if (addCustomBtn && customForm) {
       addCustomBtn.addEventListener('click', () => {
         const isHidden = customForm.style.display === 'none' || !customForm.style.display;
-        customForm.style.display = isHidden ? 'flex' : 'none';
-        if (isHidden) {
-          const v1Inp = document.getElementById('irregCustomV1');
-          if (v1Inp) v1Inp.focus();
+        if (isHidden || editingOriginalV1) {
+          openCustomVerbForm(null);
+        } else {
+          closeCustomVerbForm();
         }
       });
     }
 
-    const hideCustomForm = () => {
-      if (customForm) customForm.style.display = 'none';
-    };
-    if (closeCustomBtn) closeCustomBtn.addEventListener('click', hideCustomForm);
-    if (cancelCustomBtn) cancelCustomBtn.addEventListener('click', hideCustomForm);
+    if (closeCustomBtn) closeCustomBtn.addEventListener('click', closeCustomVerbForm);
+    if (cancelCustomBtn) cancelCustomBtn.addEventListener('click', closeCustomVerbForm);
 
-    // Real-time layout conversion for Custom Verb form
+    // Real-time layout conversion, smart reference auto-fill & mobile Next/Done flow
     const customV1El = /** @type {HTMLInputElement|null} */ (document.getElementById('irregCustomV1'));
     const customV2El = /** @type {HTMLInputElement|null} */ (document.getElementById('irregCustomV2'));
     const customV3El = /** @type {HTMLInputElement|null} */ (document.getElementById('irregCustomV3'));
     const customTransEl = /** @type {HTMLInputElement|null} */ (document.getElementById('irregCustomTrans'));
     const customExEl = /** @type {HTMLInputElement|null} */ (document.getElementById('irregCustomExample'));
+    const autofillBox = document.getElementById('irregAutofillSuggestions');
 
-    if (customV1El) customV1El.addEventListener('input', () => convertLayout(customV1El, 'cyrToLat'));
-    if (customV2El) customV2El.addEventListener('input', () => convertLayout(customV2El, 'cyrToLat'));
-    if (customV3El) customV3El.addEventListener('input', () => convertLayout(customV3El, 'cyrToLat'));
-    if (customTransEl) customTransEl.addEventListener('input', () => convertLayout(customTransEl, 'latToCyr'));
-    if (customExEl) customExEl.addEventListener('input', () => convertLayout(customExEl, 'cyrToLat'));
+    bindLayoutConvert(customV1El, 'cyrToLat');
+    bindLayoutConvert(customV2El, 'cyrToLat');
+    bindLayoutConvert(customV3El, 'cyrToLat');
+    bindLayoutConvert(customTransEl, 'latToCyr');
+
+    const applyReferenceVerbToForm = (ref, overwriteExisting = true) => {
+      if (!ref) return;
+      if (customV1El) customV1El.value = ref.v1;
+      if (customV2El && (overwriteExisting || !customV2El.value.trim())) customV2El.value = ref.v2;
+      if (customV3El && (overwriteExisting || !customV3El.value.trim())) customV3El.value = ref.v3;
+      if (customTransEl && (overwriteExisting || !customTransEl.value.trim())) customTransEl.value = ref.translation;
+      if (customExEl && ref.example && (overwriteExisting || !customExEl.value.trim())) customExEl.value = ref.example;
+      if (autofillBox) {
+        autofillBox.style.display = 'none';
+        autofillBox.innerHTML = '';
+      }
+    };
+
+    const updateAutofillSuggestions = () => {
+      if (!autofillBox || !customV1El) return;
+      const q = customV1El.value.trim().toLowerCase();
+      if (!q || (editingOriginalV1 && q === editingOriginalV1)) {
+        autofillBox.style.display = 'none';
+        autofillBox.innerHTML = '';
+        return;
+      }
+      const refList = window.REFERENCE_IRREGULAR_VERBS || [];
+      const exact = [];
+      const prefix = [];
+      for (let i = 0; i < refList.length; i++) {
+        const r = refList[i];
+        if (!r || !r.v1) continue;
+        const rv1 = r.v1.toLowerCase();
+        if (rv1 === q) exact.push(r);
+        else if (rv1.startsWith(q)) prefix.push(r);
+      }
+      const matches = [...exact, ...prefix].slice(0, 4);
+      if (matches.length === 0) {
+        autofillBox.style.display = 'none';
+        autofillBox.innerHTML = '';
+        return;
+      }
+
+      autofillBox.innerHTML = '';
+      matches.forEach(ref => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'irreg-autofill-chip';
+        btn.innerHTML = `<strong>${escapeHTML(ref.v1)}</strong> → ${escapeHTML(ref.v2)} → ${escapeHTML(ref.v3)} <span class="irreg-autofill-trans">${escapeHTML(ref.translation)}</span>`;
+        btn.addEventListener('mousedown', (e) => e.preventDefault());
+        btn.addEventListener('click', () => {
+          applyReferenceVerbToForm(ref, true);
+          if (saveCustomBtn) saveCustomBtn.focus();
+        });
+        autofillBox.appendChild(btn);
+      });
+      autofillBox.style.display = 'flex';
+    };
+
+    if (customV1El) {
+      customV1El.addEventListener('input', updateAutofillSuggestions);
+      customV1El.addEventListener('blur', () => {
+        const q = customV1El.value.trim().toLowerCase();
+        if (q && !editingOriginalV1 && customV2El && customV3El && !customV2El.value.trim() && !customV3El.value.trim()) {
+          const exactRef = typeof window.findIrregularVerb === 'function' ? window.findIrregularVerb(q, true) : null;
+          if (exactRef) {
+            applyReferenceVerbToForm(exactRef, false);
+          }
+        }
+        setTimeout(() => {
+          if (autofillBox) autofillBox.style.display = 'none';
+        }, 160);
+      });
+    }
+
+    const customOrderedInputs = [customV1El, customV2El, customV3El, customTransEl, customExEl];
+    customOrderedInputs.forEach((inp, idx) => {
+      if (!inp) return;
+      inp.addEventListener('focus', () => {
+        if (inp === customV1El) updateAutofillSuggestions();
+        setTimeout(() => {
+          inp.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }, 220);
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (inp === customV1El && !editingOriginalV1 && customV2El && customV3El && !customV2El.value.trim() && !customV3El.value.trim()) {
+            const q = customV1El.value.trim().toLowerCase();
+            const exactRef = (q && typeof window.findIrregularVerb === 'function') ? window.findIrregularVerb(q, true) : null;
+            if (exactRef) applyReferenceVerbToForm(exactRef, false);
+          }
+          const nextInp = customOrderedInputs[idx + 1];
+          if (nextInp) {
+            nextInp.focus();
+          } else if (saveCustomBtn) {
+            saveCustomBtn.click();
+          }
+        }
+      });
+    });
 
     if (saveCustomBtn) {
       saveCustomBtn.addEventListener('click', () => {
@@ -1153,19 +1478,44 @@
         if (v2Inp) convertLayout(v2Inp, 'cyrToLat');
         if (v3Inp) convertLayout(v3Inp, 'cyrToLat');
         if (transInp) convertLayout(transInp, 'latToCyr');
-        if (exInp) convertLayout(exInp, 'cyrToLat');
 
-        const v1 = v1Inp ? v1Inp.value.trim().toLowerCase() : '';
-        const v2 = v2Inp ? v2Inp.value.trim().toLowerCase() : '';
-        const v3 = v3Inp ? v3Inp.value.trim().toLowerCase() : '';
-        const trans = transInp ? transInp.value.trim() : '';
-        const ex = exInp ? exInp.value.trim() : '';
+        let v1 = v1Inp ? v1Inp.value.trim().toLowerCase() : '';
+        let v2 = v2Inp ? v2Inp.value.trim().toLowerCase() : '';
+        let v3 = v3Inp ? v3Inp.value.trim().toLowerCase() : '';
+        let trans = transInp ? transInp.value.trim() : '';
+        let ex = exInp ? exInp.value.trim() : '';
+
+        // Auto-fill missing V2/V3/Translation from reference dataset if V1 matches a known irregular verb
+        if (v1 && (!v2 || !v3 || !trans) && typeof window.findIrregularVerb === 'function') {
+          const exactRef = window.findIrregularVerb(v1, true);
+          if (exactRef) {
+            if (!v2) v2 = exactRef.v2.toLowerCase();
+            if (!v3) v3 = exactRef.v3.toLowerCase();
+            if (!trans) trans = exactRef.translation;
+            if (!ex && exactRef.example) ex = exactRef.example;
+          }
+        }
 
         if (!v1 || !v2 || !v3 || !trans) {
           if (typeof window.showToast === 'function') {
-            window.showToast('Заполните V1, V2, V3 и перевод глагола!');
+            window.showToast('Заполните V1, V2, V3 и перевод глагола!', 'error');
           }
           return;
+        }
+
+        const wasEditing = !!editingOriginalV1;
+        const prevV1 = editingOriginalV1;
+        const nowTs = Date.now();
+
+        unmarkVerbDeleted(v1);
+        if (wasEditing && prevV1 && prevV1 !== v1) {
+          markVerbDeleted(prevV1);
+          const m = loadMastery();
+          if (m[prevV1]) {
+            if (!m[v1]) m[v1] = m[prevV1];
+            delete m[prevV1];
+            saveMastery(m);
+          }
         }
 
         const newVerb = {
@@ -1175,35 +1525,53 @@
           translation: trans,
           example: ex,
           group: 'custom',
-          isCustom: true
+          isCustom: true,
+          updatedAt: nowTs
         };
 
-        // Save to localStorage
+        // Save to localStorage (preserve position when editing)
         try {
           const saved = localStorage.getItem('custom_irregular_verbs');
           let customs = saved ? JSON.parse(saved) : [];
           if (!Array.isArray(customs)) customs = [];
-          customs = customs.filter(c => c.v1.toLowerCase() !== v1);
-          customs.unshift(newVerb);
+          const editIdx = (wasEditing && prevV1)
+            ? customs.findIndex(c => c && c.v1 && c.v1.toLowerCase() === prevV1)
+            : -1;
+          customs = customs.filter(c => c && c.v1 && c.v1.toLowerCase() !== v1 && (!prevV1 || c.v1.toLowerCase() !== prevV1));
+          if (editIdx >= 0 && editIdx <= customs.length) {
+            customs.splice(editIdx, 0, newVerb);
+          } else {
+            customs.unshift(newVerb);
+          }
           localStorage.setItem('custom_irregular_verbs', JSON.stringify(customs));
         } catch(e) {}
 
-        // Add to active dataset
+        // Update active dataset
         if (!window.irregularVerbsData) window.irregularVerbsData = [];
-        window.irregularVerbsData = window.irregularVerbsData.filter(v => !(v.isCustom && v.v1.toLowerCase() === v1));
-        window.irregularVerbsData.unshift(newVerb);
-
-        // Add to personalDictionary or enrich existing entry
-        const existingEntry = getDictEntry(v1);
-        if (!existingEntry) {
-          toggleVerbInDict(newVerb);
+        const dataEditIdx = (wasEditing && prevV1)
+          ? window.irregularVerbsData.findIndex(v => v && v.isCustom && v.v1.toLowerCase() === prevV1)
+          : -1;
+        window.irregularVerbsData = window.irregularVerbsData.filter(v => !(v.isCustom && (v.v1.toLowerCase() === v1 || (prevV1 && v.v1.toLowerCase() === prevV1))));
+        if (dataEditIdx >= 0 && dataEditIdx <= window.irregularVerbsData.length) {
+          window.irregularVerbsData.splice(dataEditIdx, 0, newVerb);
         } else {
+          window.irregularVerbsData.unshift(newVerb);
+        }
+
+        // Add to personalDictionary or update existing entry (silent to avoid double toast)
+        const existingEntry = getDictEntry(v1) || (wasEditing && prevV1 ? getDictEntry(prevV1) : null);
+        if (!existingEntry) {
+          if (!wasEditing) {
+            toggleVerbInDict(newVerb, true);
+          }
+        } else {
+          existingEntry.word = newVerb.v1;
           existingEntry.isIrregular = true;
           existingEntry.v1 = newVerb.v1;
           existingEntry.v2 = newVerb.v2;
           existingEntry.v3 = newVerb.v3;
-          if (!existingEntry.translation && newVerb.translation) existingEntry.translation = newVerb.translation;
-          if (!existingEntry.example && newVerb.example) existingEntry.example = newVerb.example;
+          existingEntry.translation = newVerb.translation;
+          if (newVerb.example || wasEditing) existingEntry.example = newVerb.example;
           if (!existingEntry.categories) existingEntry.categories = [existingEntry.category || 'Общее'];
           if (!existingEntry.categories.includes('Неправильные глаголы')) {
             existingEntry.categories.push('Неправильные глаголы');
@@ -1218,22 +1586,24 @@
         if (v3Inp) v3Inp.value = '';
         if (transInp) transInp.value = '';
         if (exInp) exInp.value = '';
-        hideCustomForm();
+        closeCustomVerbForm();
 
-        // Switch to 'all' filter and highlight 'all'
-        catalogFilter = 'all';
-        filterPills.forEach(p => {
-          if (/** @type {HTMLElement} */ (p).dataset.filter === 'all') {
-            p.classList.add('active');
-          } else {
-            p.classList.remove('active');
-          }
-        });
+        if (!wasEditing) {
+          // Switch to 'all' filter and highlight 'all'
+          catalogFilter = 'all';
+          filterPills.forEach(p => {
+            if (/** @type {HTMLElement} */ (p).dataset.filter === 'all') {
+              p.classList.add('active');
+            } else {
+              p.classList.remove('active');
+            }
+          });
+        }
 
         renderCatalog();
         updateHeaderStats();
         if (typeof window.showToast === 'function') {
-          window.showToast(`Глагол ${v1} успешно добавлен`);
+          window.showToast(wasEditing ? `Глагол ${v1} обновлён` : `Глагол ${v1} успешно добавлен`);
         }
       });
     }
@@ -1267,6 +1637,7 @@
   // Global window exposure
   window.openIrregularVerbsModal = openModal;
   window.closeIrregularVerbsModal = closeModal;
+  window.handleIrregularVerbsBack = handleModalBack;
   window.speakIrregularForms = speakForms;
   window.toggleIrregularVerbInDict = toggleVerbInDict;
   window.convertKeyboardLayout = convertLayout;
@@ -1279,19 +1650,24 @@
   window.getDictEntry = getDictEntry;
   window.MASTERY_THRESHOLD = MASTERY_THRESHOLD;
   window.switchIrregularTab = switchTab;
+  window.openCustomIrregularVerbForm = () => {
+    switchTab('catalog');
+    openCustomVerbForm(null);
+  };
 
-  // Auto-init on DOM ready
+  // Auto-init UI listeners on DOM ready; custom verbs load after initDictionary() (app.js) or on modal open / cloud-sync
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
         ensureModalExists();
-        loadCustomVerbs();
         initListeners();
       });
     } else {
       ensureModalExists();
-      loadCustomVerbs();
       initListeners();
     }
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('cloud-sync-applied', () => loadCustomVerbs());
   }
 })();

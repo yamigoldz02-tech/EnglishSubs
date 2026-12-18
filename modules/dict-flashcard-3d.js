@@ -9,12 +9,13 @@
  * ============================================================================
  */
 
+(function () {
 let isFlipping = false;
 
 /**
  * Reset flashcard to front side without animation
  */
-export function resetFlashcard() {
+function resetFlashcard() {
   const card = document.getElementById('flashcard');
   if (!card) return;
   card.classList.remove('flipped');
@@ -37,7 +38,7 @@ export function resetFlashcard() {
  * Set the English word text on the front of the trainer card
  * @param {string} word
  */
-export function setTrainerCardWord(word) {
+function setTrainerCardWord(word) {
   const frontWordEl = document.getElementById('trainerCardWord');
   if (frontWordEl) {
     frontWordEl.textContent = word || '';
@@ -48,7 +49,7 @@ export function setTrainerCardWord(word) {
  * Set the translation text on the back of the trainer card
  * @param {string} text
  */
-export function setTrainerCardBackText(text) {
+function setTrainerCardBackText(text) {
   const backWordEl = document.getElementById('trainerCardBackTranslation');
   if (backWordEl) {
     backWordEl.textContent = text || '';
@@ -60,7 +61,7 @@ export function setTrainerCardBackText(text) {
  * @param {string} text
  * @param {string} lang
  */
-export function speakTrainerWord(text, lang = 'en-US') {
+function speakTrainerWord(text, lang = 'en-US') {
   if (!('speechSynthesis' in window) || !text) return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
@@ -73,7 +74,7 @@ export function speakTrainerWord(text, lang = 'en-US') {
  * Render word content onto the 3D trainer card
  * @param {any} wordObj
  */
-export function renderTrainerCard(wordObj) {
+function renderTrainerCard(wordObj) {
   if (!wordObj) return;
 
   setTrainerCardWord(wordObj.word || '');
@@ -86,14 +87,19 @@ export function renderTrainerCard(wordObj) {
 
   const contextEl = document.getElementById('trainerCardContext');
   if (contextEl) {
-    contextEl.textContent = wordObj.context || '';
-    contextEl.style.display = wordObj.context ? 'block' : 'none';
+    const formsLine = (wordObj.isIrregular && wordObj.v2 && wordObj.v3)
+      ? `${wordObj.v1 || wordObj.word} → ${wordObj.v2} → ${wordObj.v3}`
+      : '';
+    const rawCtx = wordObj.context || wordObj.example || '';
+    const combinedCtx = [formsLine, rawCtx].filter(Boolean).join(' • ');
+    contextEl.textContent = combinedCtx;
+    contextEl.style.display = combinedCtx ? 'block' : 'none';
   }
 
   const levelBadge = document.getElementById('trainerCardLevelBadge');
   if (levelBadge) {
     const level = wordObj.level || 0;
-    levelBadge.textContent = `Lvl ${level}`;
+    levelBadge.textContent = `Ур. ${level}`;
   }
 }
 
@@ -105,3 +111,4 @@ if (typeof window !== 'undefined') {
   window.speakTrainerWord = speakTrainerWord;
   window.renderTrainerCard = renderTrainerCard;
 }
+})();

@@ -9,6 +9,7 @@
  * ============================================================================
  */
 
+(function () {
 function escapeHTML(str) {
   if (typeof str !== 'string') return '';
   return str
@@ -35,6 +36,25 @@ let sessionHistory = [];
 let sessionTotalInitialCount = 0;
 let sessionLearnedCount = 0;
 let sessionLearnedWordsList = []; // list of wordObjs successfully finished in this session
+let _isHandlingReview = false;
+
+if (typeof window !== 'undefined') {
+  Object.defineProperty(window, 'activeTrainerWordObj', {
+    get: () => activeTrainerWordObj,
+    set: (v) => { activeTrainerWordObj = v; },
+    configurable: true
+  });
+  Object.defineProperty(window, 'sessionQueue', {
+    get: () => sessionQueue,
+    set: (v) => { sessionQueue = Array.isArray(v) ? v : []; },
+    configurable: true
+  });
+  Object.defineProperty(window, 'sessionTotalInitialCount', {
+    get: () => sessionTotalInitialCount,
+    set: (v) => { sessionTotalInitialCount = v; },
+    configurable: true
+  });
+}
 
 function saveStudySession() {
   localStorage.setItem('galaxy_study_session_queue', JSON.stringify(sessionQueue));
@@ -200,6 +220,14 @@ function startStudySession() {
   
   // Enforce strict Leitner spaced repetition: do NOT supplement the training pool with already learned, non-due words!
   // If the pool of due/new words is smaller than the limit, the session size will simply be smaller.
+  _isHandlingReview = false;
+
+  // Randomize words order BEFORE slicing to limit so shuffled mode samples across the full pool
+  const orderSelect = document.getElementById('trainingOrderSelect');
+  const isShuffle = orderSelect ? orderSelect.value === 'shuffle' : true;
+  if (isShuffle) {
+    shuffleArray(pool);
+  }
 
   // Max cap of words per session based on selected limit
   pool = pool.slice(0, limit);
@@ -257,13 +285,6 @@ function startStudySession() {
       }
     }
     return;
-  }
-
-  // Randomize words order if Shuffle mode is enabled
-  const orderSelect = document.getElementById('trainingOrderSelect');
-  const isShuffle = orderSelect ? orderSelect.value === 'shuffle' : true;
-  if (isShuffle) {
-    shuffleArray(pool);
   }
 
   // Set active session queue state
@@ -766,8 +787,10 @@ function handleUndoReview() {
 
 // Spaced Repetition Scheduling Calculations (Leitner System Specs)
 function handleWordReview(rating) {
-  if (!activeTrainerWordObj) return;
+  if (!activeTrainerWordObj || _isHandlingReview) return;
+  _isHandlingReview = true;
 
+  const personalDictionary = getPersonalDictionary();
   const word = activeTrainerWordObj.word;
   let idx = personalDictionary.findIndex(w => w.word.toLowerCase() === word.toLowerCase());
   
@@ -834,8 +857,18 @@ function handleWordReview(rating) {
     nextDate.setHours(0, 0, 0, 0); // Align to midnight precision
     item.nextReview = nextDate.getTime();
     item.interval = days;
+  } else if (rating === 'hard') {
+    // 'hard' -> Re-queue card in active session and step down gently by 1 level instead of full wipe
+    const missedWord = sessionQueue.shift();
+    if (missedWord) {
+      sessionQueue.push(missedWord);
+    }
+
+    item.level = Math.max(0, currentLevel - 1);
+    item.nextReview = Date.now();
+    item.interval = intervals[item.level];
   } else {
-    // 'forgot' or 'hard' -> Keep card in active study session queue (shift to back)
+    // 'forgot' -> Keep card in active study session queue (shift to back)
     // 1. Move to the back of the queue
     const missedWord = sessionQueue.shift();
     if (missedWord) {
@@ -858,7 +891,7 @@ function handleWordReview(rating) {
   // Daily Tracker (Gemini Sparks)
   if (typeof window.DailyTracker !== 'undefined' && window.DailyTracker.recordFlashcardReview) {
     const isCorrect = (rating === 'know' || rating === 'easy');
-    const xpAmt = isCorrect ? (item.level === 5 ? 50 : 2) : 0;
+    const xpAmt = isCorrect ? ((item.level === 5 && currentLevel < 5) ? 50 : 2) : 0;
     try {
       window.DailyTracker.recordFlashcardReview(item, isCorrect ? 'correct' : 'forgot', xpAmt);
     } catch (e) {
@@ -874,12 +907,14 @@ function handleWordReview(rating) {
       flashcard.classList.remove('card-feedback-scale-down');
       flashcard.classList.add('card-feedback-scale-up');
       resetFlashcard();
+      _isHandlingReview = false;
       setTimeout(() => {
         flashcard.classList.remove('card-feedback-scale-up');
       }, 200);
     }, 200);
   } else {
     resetFlashcard();
+    _isHandlingReview = false;
   }
 }
 
@@ -905,3 +940,4 @@ if (typeof window !== 'undefined') {
   window.handleUndoReview = handleUndoReview;
   window.handleWordReview = handleWordReview;
 }
+})();

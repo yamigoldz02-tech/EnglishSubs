@@ -1,4 +1,5 @@
 // Essential Top-1000 most common English words
+(function () {
 const top1000Words = [
   "the", "of", "to", "and", "a", "in", "is", "it", "you", "that",
   "he", "was", "for", "on", "are", "with", "as", "i", "his", "they",
@@ -102,7 +103,7 @@ const top1000Words = [
   "motion", "path", "liquid", "log", "meant", "quotient", "teeth", "shell", "neck"
 ];
 
-// Companion standard translations dictionary (top 117 words)
+// Companion standard translations dictionary (top 113 words)
 const top1000Translations = {
   "the": "определенный артикль", "of": "из, о, от (родительный падеж)", "to": "к, в, на, до / частица инфинитива",
   "and": "и", "a": "неопределенный артикль", "in": "в, внутри", "is": "есть, является (3-е л. ед. ч. от be)",
@@ -139,5 +140,4 @@ if (typeof window !== 'undefined') {
   window.top1000Words = top1000Words;
   window.top1000Translations = top1000Translations;
 }
-
-export { top1000Words, top1000Translations };
+})();

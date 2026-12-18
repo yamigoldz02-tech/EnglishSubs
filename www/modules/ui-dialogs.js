@@ -7,6 +7,7 @@
  * Replaces native browser blocking prompt(), confirm(), alert() with premium non-blocking async modals.
  */
 
+(function () {
 // Inject modal HTML if not already in DOM
   function ensureDialogDOM() {
     let modal = document.getElementById('customDialogModal');
@@ -43,7 +44,7 @@
     const cancelBtn = document.getElementById('customDialogCancelBtn');
     const okBtn = document.getElementById('customDialogOkBtn');
 
-    titleEl.innerHTML = title || '✨ Уведомление';
+    titleEl.textContent = title || '✨ Уведомление';
     msgEl.textContent = message || '';
     
     // Style ok button based on type
@@ -98,7 +99,7 @@
     }
   }
 
-  export function showCustomPrompt(title, message, placeholder = "", defaultValue = "") {
+  function showCustomPrompt(title, message, placeholder = "", defaultValue = "") {
     return new Promise((resolve) => {
       const { modal, inputEl, cancelBtn, okBtn } = setupDialog(title, message, {
         showInput: true,
@@ -133,20 +134,18 @@
       function cleanup() {
         okBtn.removeEventListener('click', onOk);
         cancelBtn.removeEventListener('click', onCancel);
-        modal.removeEventListener('click', onCancel);
         inputEl.removeEventListener('keydown', onKeyDown);
         window.removeEventListener('keydown', onKeyDown);
       }
 
       okBtn.addEventListener('click', onOk);
       cancelBtn.addEventListener('click', onCancel);
-      modal.addEventListener('click', onCancel);
       inputEl.addEventListener('keydown', onKeyDown);
       window.addEventListener('keydown', onKeyDown);
     });
   };
 
-  export function showCustomConfirm(title, message, options = {}) {
+  function showCustomConfirm(title, message, options = {}) {
     return new Promise((resolve) => {
       const { modal, cancelBtn, okBtn } = setupDialog(title, message, {
         showInput: false,
@@ -181,18 +180,16 @@
       function cleanup() {
         okBtn.removeEventListener('click', onOk);
         cancelBtn.removeEventListener('click', onCancel);
-        modal.removeEventListener('click', onCancel);
         window.removeEventListener('keydown', onKeyDown);
       }
 
       okBtn.addEventListener('click', onOk);
       cancelBtn.addEventListener('click', onCancel);
-      modal.addEventListener('click', onCancel);
       window.addEventListener('keydown', onKeyDown);
     });
   };
 
-  export function showCustomAlert(title, message, okText = 'Понятно') {
+  function showCustomAlert(title, message, okText = 'Понятно') {
     return new Promise((resolve) => {
       const { modal, cancelBtn, okBtn } = setupDialog(title, message, {
         showInput: false,
@@ -215,18 +212,16 @@
 
       function cleanup() {
         okBtn.removeEventListener('click', onOk);
-        modal.removeEventListener('click', onOk);
         window.removeEventListener('keydown', onKeyDown);
       }
 
       okBtn.addEventListener('click', onOk);
-      modal.addEventListener('click', onOk);
       window.addEventListener('keydown', onKeyDown);
     });
   };
 
   // Global Toast Helper
-  export function showToast(msg, type = 'success') {
+  function showToast(msg, type = 'success') {
     let container = document.getElementById('globalToastContainer');
     if (!container) {
       container = document.createElement('div');
@@ -237,7 +232,11 @@
     const toast = document.createElement('div');
     const isError = type === 'error';
     toast.style.cssText = `background: ${isError ? 'rgba(239, 68, 68, 0.95)' : 'rgba(29, 185, 84, 0.95)'}; border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; font-weight: 700; font-size: 0.88rem; padding: 12px 20px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 8px; pointer-events: auto; backdrop-filter: blur(8px); transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); transform: translateY(20px); opacity: 0;`;
-    toast.innerHTML = `<span>${isError ? '⚠️' : '✅'}</span> <span>${msg}</span>`;
+    const iconSpan = document.createElement('span');
+    iconSpan.textContent = isError ? '⚠️' : '✅';
+    const textSpan = document.createElement('span');
+    textSpan.textContent = String(msg ?? '');
+    toast.append(iconSpan, textSpan);
     container.appendChild(toast);
 
     requestAnimationFrame(() => {
@@ -264,3 +263,4 @@
   window.showCustomConfirm = showCustomConfirm;
   window.showCustomAlert = showCustomAlert;
   window.showToast = showToast;
+})();

@@ -9,6 +9,7 @@
    GLOBAL MODAL HELPERS — Flicker-free open/close with CSS animation
    ========================================================================== */
 
+(function () {
 /**
  * Opens a modal element without flicker.
  * Sets display:flex, then triggers .modal-animate-in via double-rAF
@@ -43,7 +44,7 @@ function closeModalEl(el) {
       el.style.display = 'none';
       el.classList.remove('modal-animate-out');
       const anyOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(
-        m => m !== el && m.style.display && m.style.display !== 'none'
+        m => m !== el && m.style.display && m.style.display !== 'none' && !m.classList.contains('video-modal-minimized')
       );
       if (!anyOpen) {
         document.documentElement.classList.remove('modal-open');
@@ -68,3 +69,4 @@ if (typeof document !== 'undefined') {
     }
   }, { passive: false });
 }
+})();

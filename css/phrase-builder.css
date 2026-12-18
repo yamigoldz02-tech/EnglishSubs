@@ -64,6 +64,14 @@
   font-weight: 700 !important;
 }
 
+body.light-theme .build-zone.success-glow .word-pill {
+  color: #000000 !important;
+}
+
+body.warm-theme .build-zone.success-glow .word-pill {
+  color: #2D2424 !important;
+}
+
 /* Error Glow and Shake states for Phrase Builder */
 .build-zone.error-glow {
   border: 2px solid #f43f5e !important;

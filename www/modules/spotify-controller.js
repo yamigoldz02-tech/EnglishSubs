@@ -9,7 +9,8 @@
 /* ==========================================================================
    Spotify Auto-Pause Integration (Authorization Code + PKCE)
    ========================================================================== */
-export const SpotifyController = {
+(function () {
+const SpotifyController = {
   clientId: localStorage.getItem('spotifyClientId') || '',
   accessToken: localStorage.getItem('spotifyAccessToken') || '',
   // Always use 127.0.0.1 for redirect (Spotify requires exact match)
@@ -34,7 +35,7 @@ export const SpotifyController = {
         this.accessToken = accessToken;
         localStorage.setItem('spotifyAccessToken', accessToken);
         if (refreshToken) localStorage.setItem('spotifyRefreshToken', refreshToken);
-        this.showStatus('✅ Connected. Token active.', '#1db954');
+        this.showStatus('✅ Подключено. Токен активен.', '#1db954');
       }
       window.history.replaceState(null, null, window.location.pathname);
     }
@@ -70,8 +71,18 @@ export const SpotifyController = {
     if (code && stateParam) {
       try {
         const state = JSON.parse(atob(stateParam));
-        const codeVerifier = state.cv;
-        const clientId = state.ci;
+        const savedNonce = sessionStorage.getItem('spotify_oauth_nonce') || localStorage.getItem('spotify_oauth_nonce');
+        sessionStorage.removeItem('spotify_oauth_nonce');
+        localStorage.removeItem('spotify_oauth_nonce');
+        if (savedNonce && state.nonce !== savedNonce) {
+          this.showStatus('Ошибка: некорректный параметр OAuth state.', '#ef4444');
+          window.history.replaceState(null, null, window.location.pathname);
+          return;
+        }
+        const codeVerifier = state.cv || sessionStorage.getItem('spotify_pkce_verifier') || localStorage.getItem('spotify_pkce_verifier');
+        sessionStorage.removeItem('spotify_pkce_verifier');
+        localStorage.removeItem('spotify_pkce_verifier');
+        const clientId = state.ci || this.clientId || localStorage.getItem('spotifyClientId');
         const returnUrl = state.ru; // localhost URL to redirect back to
 
         if (codeVerifier && clientId) {
@@ -88,19 +99,23 @@ export const SpotifyController = {
           });
           const data = await res.json();
           if (data.access_token) {
-            // If we're on 127.0.0.1 but user's data is on localhost, redirect with tokens
-            if (returnUrl && window.location.origin !== new URL(returnUrl).origin) {
-              const hash = `#spotify_access_token=${data.access_token}&spotify_refresh_token=${data.refresh_token || ''}`;
-              window.location.href = returnUrl + hash;
-              return;
+            // If we're on 127.0.0.1 but user's data is on localhost, only redirect to trusted loopback origins
+            if (returnUrl) {
+              const targetUrl = new URL(returnUrl);
+              const isTrustedLoopback = (targetUrl.hostname === 'localhost' || targetUrl.hostname === '127.0.0.1');
+              if (isTrustedLoopback && window.location.origin !== targetUrl.origin) {
+                const hash = `#spotify_access_token=${data.access_token}&spotify_refresh_token=${data.refresh_token || ''}`;
+                window.location.href = targetUrl.href + hash;
+                return;
+              }
             }
             // Otherwise save directly
             this.accessToken = data.access_token;
             localStorage.setItem('spotifyAccessToken', data.access_token);
             if (data.refresh_token) localStorage.setItem('spotifyRefreshToken', data.refresh_token);
-            this.showStatus('✅ Connected. Token active.', '#1db954');
+            this.showStatus('✅ Подключено. Токен активен.', '#1db954');
           } else {
-            this.showStatus('Error: ' + (data.error_description || data.error), '#ef4444');
+            this.showStatus('Ошибка: ' + (data.error_description || data.error), '#ef4444');
           }
         }
       } catch (err) {
@@ -131,7 +146,7 @@ export const SpotifyController = {
         if (data.refresh_token) {
           localStorage.setItem('spotifyRefreshToken', data.refresh_token);
         }
-        this.showStatus('✅ Connected. Token active.', '#1db954');
+        this.showStatus('✅ Подключено. Токен активен.', '#1db954');
       } else {
         this.showStatus('Authorization error: ' + (data.error_description || data.error), '#ef4444');
       }
@@ -168,7 +183,9 @@ export const SpotifyController = {
       });
       if (!res.ok) {
         // Refresh token expired or revoked -> clean up to prevent repeated 400s
-        this.clearTokens();
+        if (res.status === 400 || res.status === 401) {
+          this.clearTokens();
+        }
         return false;
       }
       const data = await res.json();
@@ -204,16 +221,27 @@ export const SpotifyController = {
           this.showStatus('Please enter Client ID', '#ef4444');
           return;
         }
-        // Generate PKCE verifier + challenge
+        // Generate PKCE verifier + challenge + CSRF nonce
         const codeVerifier = this.generateRandomString(64);
         const codeChallenge = await this.generateCodeChallenge(codeVerifier);
+        const nonce = this.generateRandomString(32);
+        try {
+          sessionStorage.setItem('spotify_oauth_nonce', nonce);
+          localStorage.setItem('spotify_oauth_nonce', nonce);
+          sessionStorage.setItem('spotify_pkce_verifier', codeVerifier);
+          localStorage.setItem('spotify_pkce_verifier', codeVerifier);
+        } catch (e) {}
 
-        // Pack data into state param (127.0.0.1 won't have our localStorage)
-        const state = btoa(JSON.stringify({
-          cv: codeVerifier,
+        // Pack verifier only when redirectUri origin differs from preferredUrl (localhost vs 127.0.0.1)
+        const payload = {
+          nonce,
           ci: this.clientId,
-          ru: this.preferredUrl // return URL (localhost)
-        }));
+          ru: this.preferredUrl
+        };
+        if (new URL(this.redirectUri).origin !== window.location.origin) {
+          payload.cv = codeVerifier;
+        }
+        const state = btoa(JSON.stringify(payload));
 
         const scope = 'user-modify-playback-state user-read-playback-state user-read-currently-playing';
         const authUrl = `https://accounts.spotify.com/authorize?response_type=code&client_id=${encodeURIComponent(this.clientId)}&scope=${encodeURIComponent(scope)}&redirect_uri=${encodeURIComponent(this.redirectUri)}&code_challenge_method=S256&code_challenge=${codeChallenge}&state=${encodeURIComponent(state)}`;
@@ -222,7 +250,7 @@ export const SpotifyController = {
     }
 
     if (this.accessToken) {
-      this.showStatus('✅ Connected. Token active.', '#1db954');
+      this.showStatus('✅ Подключено. Токен активен.', '#1db954');
     }
   },
 
@@ -264,7 +292,7 @@ export const SpotifyController = {
       toast = document.createElement('div');
       toast.id = 'spotifyRateLimitToast';
       toast.style.cssText = `
-        position: fixed; bottom: 80px; right: 16px; z-index: 9999;
+        position: fixed; bottom: 80px; right: 16px; z-index: 200600;
         background: linear-gradient(135deg, rgba(30,30,38,0.95), rgba(18,18,24,0.98));
         backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
         border: 1px solid rgba(239,68,68,0.3); border-radius: 12px;
@@ -278,7 +306,7 @@ export const SpotifyController = {
       <span style="font-size: 1.1rem;">⚠️</span>
       <div style="display:flex;flex-direction:column;gap:1px;">
         <span style="font-size:0.75rem;font-weight:700;color:#ef4444;">Spotify API Rate Limit</span>
-        <span style="font-size:0.68rem;color:#9ca3af;">Paused for ${seconds}s. Will resume automatically.</span>
+        <span style="font-size:0.68rem;color:#9ca3af;">На паузе (${seconds} сек). Возобновится автоматически.</span>
       </div>
     `;
     toast.style.display = 'flex';
@@ -308,7 +336,7 @@ export const SpotifyController = {
         return;
       }
       // 401 means token expired — try to refresh
-      if (res.status === 403) { this.clearTokens(); const statusEl = document.getElementById('spotifyStatus'); if(statusEl) statusEl.innerHTML = '<span style="color:#ef4444">Error 403. Spotify authorization denied.</span>'; return; }
+      if (res.status === 403) { this.clearTokens(); this.showStatus('Ошибка 403. Доступ к Spotify отклонён.', '#ef4444'); return; }
       if (res.status === 401) {
         const refreshed = await this.refreshAccessToken();
         if (refreshed) {
@@ -323,7 +351,7 @@ export const SpotifyController = {
         } else {
           this.accessToken = '';
           localStorage.removeItem('spotifyAccessToken');
-          this.showStatus('Token expired. Please reconnect Spotify.', '#ef4444');
+          this.showStatus('Токен истёк. Переподключите Spotify.', '#ef4444');
         }
       }
     } catch (err) {
@@ -388,7 +416,7 @@ export const SpotifyController = {
           this.accessToken = '';
           localStorage.removeItem('spotifyAccessToken');
           this.stopNowPlayingPolling();
-          this.showStatus('Token expired. Please reconnect Spotify.', '#ef4444');
+          this.showStatus('Токен истёк. Переподключите Spotify.', '#ef4444');
         }
         return;
       }
@@ -547,3 +575,4 @@ document.addEventListener('DOMContentLoaded', () => {
   SpotifyController.startNowPlayingPolling();
   SpotifyController.initDrag();
 });
+})();

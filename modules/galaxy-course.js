@@ -516,7 +516,7 @@ function renderVideoLessons() {
   if (filtered.length === 0) {
     const empty = document.createElement('div');
     empty.style.cssText = 'text-align: center; padding: 2rem 1rem; color: var(--text-sub); font-size: 0.82rem; font-style: italic;';
-    empty.textContent = 'No lessons found 🔍';
+    empty.textContent = 'Уроки не найдены 🔍';
     fragment.appendChild(empty);
   } else {
     filtered.forEach(v => {
@@ -530,10 +530,10 @@ function renderVideoLessons() {
       item.innerHTML = `
         <div class="lesson-info-col" style="flex: 1; min-width: 0;">
           <h4 class="lesson-item-title">${escapeHTML(v.shortTitle)}</h4>
-          <p class="lesson-item-subtitle">Level A0 • Practice</p>
+          <p class="lesson-item-subtitle">Уровень A0 • Практика</p>
         </div>
-        ${galaxyLessonNotes[v.id] ? '<span class="lesson-note-dot" title="Has notes"></span>' : ''}
-        <label class="lesson-watch-checkbox-container" title="Mark as completed" onclick="event.stopPropagation();">
+        ${galaxyLessonNotes[v.id] ? '<span class="lesson-note-dot" title="Есть заметка"></span>' : ''}
+        <label class="lesson-watch-checkbox-container" title="Отметить как пройденный" onclick="event.stopPropagation();">
           <input type="checkbox" class="lesson-item-check" data-id="${v.id}" ${isWatched ? 'checked' : ''}>
           <span class="lesson-custom-checkmark"></span>
         </label>
@@ -595,15 +595,24 @@ function saveVideoProgress() {
   }
 }
 
+let galaxySpotifyAutoPaused = false;
+let galaxyYtPollInterval = null;
+
 function onPlayerStateChange(event) {
   // YT.PlayerState.PLAYING = 1, PAUSED = 2, ENDED = 0
   if (event.data === 1) { // PLAYING
-    if (typeof SpotifyController !== 'undefined' && localStorage.getItem('galaxy_spotify_auto_pause') !== 'false') SpotifyController.setPlaybackState('pause');
+    if (typeof SpotifyController !== 'undefined' && SpotifyController.accessToken && localStorage.getItem('galaxy_spotify_auto_pause') !== 'false') {
+      SpotifyController.setPlaybackState('pause');
+      galaxySpotifyAutoPaused = true;
+    }
     if (!videoProgressInterval) {
       videoProgressInterval = setInterval(saveVideoProgress, 5000);
     }
   } else if (event.data === 2 || event.data === 0) { // PAUSED or ENDED
-    if (typeof SpotifyController !== 'undefined' && localStorage.getItem('galaxy_spotify_auto_pause') !== 'false') SpotifyController.setPlaybackState('play');
+    if (galaxySpotifyAutoPaused && typeof SpotifyController !== 'undefined' && SpotifyController.accessToken && localStorage.getItem('galaxy_spotify_auto_pause') !== 'false') {
+      SpotifyController.setPlaybackState('play');
+      galaxySpotifyAutoPaused = false;
+    }
     if (videoProgressInterval) {
       clearInterval(videoProgressInterval);
       videoProgressInterval = null;
@@ -614,6 +623,15 @@ function onPlayerStateChange(event) {
 
 function playGalaxyVideo(videoId, title, lessonNum) {
   galaxyActiveVideoId = videoId;
+
+  if (galaxyYtPollInterval) {
+    clearInterval(galaxyYtPollInterval);
+    galaxyYtPollInterval = null;
+  }
+  if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+    try { ytPlayer.destroy(); } catch (e) {}
+    ytPlayer = null;
+  }
 
   const playerContainer = document.getElementById('activeVideoPlayer');
   if (playerContainer) {
@@ -648,11 +666,17 @@ function playGalaxyVideo(videoId, title, lessonNum) {
     if (window.YT && window.YT.Player) {
       setupPlayer();
     } else {
-      // Wait for it to load
-      const checkInterval = setInterval(() => {
+      // Wait for YT API with timeout guard so offline environments don't poll indefinitely
+      let waitAttempts = 0;
+      galaxyYtPollInterval = setInterval(() => {
+        waitAttempts++;
         if (window.YT && window.YT.Player) {
-          clearInterval(checkInterval);
+          clearInterval(galaxyYtPollInterval);
+          galaxyYtPollInterval = null;
           setupPlayer();
+        } else if (waitAttempts >= 150) {
+          clearInterval(galaxyYtPollInterval);
+          galaxyYtPollInterval = null;
         }
       }, 100);
     }
@@ -665,7 +689,7 @@ function playGalaxyVideo(videoId, title, lessonNum) {
   const activeCheck = document.getElementById('activeVideoCheckbox');
 
   if (details) details.style.display = 'flex';
-  if (badge) badge.textContent = `Lesson ${lessonNum}`;
+  if (badge) badge.textContent = `Урок ${lessonNum}`;
   if (titleEl) titleEl.textContent = title;
   if (activeCheck) activeCheck.checked = galaxyWatchedVideos.includes(videoId);
 
@@ -702,26 +726,42 @@ function toggleWatchedStatus(videoId) {
     galaxyWatchedVideos = galaxyWatchedVideos.filter(id => id !== videoId);
   } else {
     galaxyWatchedVideos.push(videoId);
-    // Award 10 activity points in Heatmap!
-    if (typeof recordActivity === 'function') {
-      recordActivity(10);
-      showCourseToast('🎉 Lesson completed! You earned +100 XP.');
-    }
-    
-    // --- GAMIFICATION XP LOGIC ---
-    if (window.awardXP) {
-      window.awardXP(100, 'video_watched', document.getElementById('galaxyVideoPlayerContainer') || document.querySelector('.galaxy-video-container'));
-    }
-    // -----------------------------
 
-    // --- DAILY TRACKER (GEMINI SPARKS) ---
-    if (typeof window.DailyTracker !== 'undefined' && window.DailyTracker.recordVideoWatched) {
-      const lessonObj = GALAXY_COURSE_VIDEOS.find(v => v.id === videoId);
-      const lessonTitle = lessonObj ? lessonObj.shortTitle : `Урок видеокурса`;
-      const lessonNum = lessonObj ? lessonObj.num : 1;
-      window.DailyTracker.recordVideoWatched(videoId, lessonTitle, lessonNum);
+    // Prevent XP / activity farming on repeated checkbox toggling
+    let awardedVideos = [];
+    try {
+      awardedVideos = JSON.parse(localStorage.getItem('galaxy_xp_awarded_videos') || '[]');
+      if (!Array.isArray(awardedVideos)) awardedVideos = [];
+    } catch (e) { awardedVideos = []; }
+
+    const firstTimeAward = !awardedVideos.includes(videoId);
+    if (firstTimeAward) {
+      awardedVideos.push(videoId);
+      try { localStorage.setItem('galaxy_xp_awarded_videos', JSON.stringify(awardedVideos)); } catch (e) {}
+
+      // Award 10 activity points in Heatmap!
+      if (typeof recordActivity === 'function') {
+        recordActivity(10);
+        showCourseToast('🎉 Lesson completed! You earned +100 XP.');
+      }
+
+      // --- GAMIFICATION XP LOGIC ---
+      if (window.awardXP) {
+        window.awardXP(100, 'video_watched', document.getElementById('galaxyVideoPlayerContainer') || document.querySelector('.galaxy-video-container'));
+      }
+      // -----------------------------
+
+      // --- DAILY TRACKER (GEMINI SPARKS) ---
+      if (typeof window.DailyTracker !== 'undefined' && window.DailyTracker.recordVideoWatched) {
+        const lessonObj = GALAXY_COURSE_VIDEOS.find(v => v.id === videoId);
+        const lessonTitle = lessonObj ? lessonObj.shortTitle : `Урок видеокурса`;
+        const lessonNum = lessonObj ? lessonObj.num : 1;
+        window.DailyTracker.recordVideoWatched(videoId, lessonTitle, lessonNum);
+      }
+      // -------------------------------------
+    } else {
+      showCourseToast('✓ Урок отмечен как просмотренный.');
     }
-    // -------------------------------------
   }
 
   // Save to storage
@@ -745,13 +785,15 @@ function showCourseToast(msg) {
   if (!container) {
     container = document.createElement('div');
     container.id = 'courseToastContainer';
-    container.style.cssText = 'position: fixed; bottom: 24px; right: 24px; z-index: 1100; display: flex; flex-direction: column; gap: 10px; pointer-events: none;';
+    container.style.cssText = 'position: fixed; bottom: 24px; right: 24px; z-index: 200600; display: flex; flex-direction: column; gap: 10px; pointer-events: none;';
     document.body.appendChild(container);
   }
 
   const toast = document.createElement('div');
   toast.style.cssText = 'background: rgba(167, 139, 250, 0.95); border: 1.5px solid rgba(255, 255, 255, 0.18); color: #000000; font-weight: 700; font-size: 0.85rem; padding: 12px 20px; border-radius: 12px; box-shadow: 0 10px 25px rgba(167,139,250,0.4); display: flex; align-items: center; gap: 8px; animation: slideInToast 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: auto; backdrop-filter: blur(8px);';
-  toast.innerHTML = `<span>${msg}</span>`;
+  const toastSpan = document.createElement('span');
+  toastSpan.textContent = String(msg ?? '');
+  toast.appendChild(toastSpan);
 
   if (!document.getElementById('toastAnimationStyles')) {
     const styles = document.createElement('style');

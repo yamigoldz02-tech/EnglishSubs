@@ -10,6 +10,7 @@
  * @AI-SECTION: DICT_MINI_GAMES
  */
 
+(function () {
 /**
  * Fisher-Yates array shuffler.
  * @template T
@@ -37,7 +38,8 @@ let currentMatchTimerValue = 0;
 function startMatchGame() {
   const personalDictionary = window.personalDictionary || [];
   if (!personalDictionary || personalDictionary.length < 6) {
-    alert('Сохраните больше слов для игры (минимум 6)! 🎮');
+    if (window.showToast) window.showToast('Сохраните больше слов для игры (минимум 6)! 🎮', 'info');
+    else alert('Сохраните больше слов для игры (минимум 6)! 🎮');
     return;
   }
 
@@ -53,8 +55,10 @@ function startMatchGame() {
   // Create 12 tiles
   let tiles = [];
   selected6.forEach((item, idx) => {
-    tiles.push({ pairId: idx, text: item.word, type: 'en' });
-    tiles.push({ pairId: idx, text: item.translation, type: 'ru' });
+    const normWord = (item.word || '').trim().toLowerCase();
+    const normTr = (item.translation || '').trim().toLowerCase();
+    tiles.push({ pairId: idx, text: item.word, type: 'en', normWord, normTr });
+    tiles.push({ pairId: idx, text: item.translation, type: 'ru', normWord, normTr });
   });
 
   // Shuffle tiles
@@ -69,6 +73,8 @@ function startMatchGame() {
       tile.textContent = tileData.text;
       tile.dataset.pairId = String(tileData.pairId);
       tile.dataset.type = tileData.type;
+      tile.dataset.normWord = tileData.normWord;
+      tile.dataset.normTr = tileData.normTr;
 
       tile.addEventListener('click', () => handleTileClick(tile));
       matchGrid.appendChild(tile);
@@ -111,7 +117,11 @@ function handleTileClick(tile) {
     const id2 = second.dataset.pairId;
     const type2 = second.dataset.type;
 
-    if (id1 === id2 && type1 !== type2) {
+    const samePairOrMeaning = id1 === id2 ||
+      (first.dataset.normTr && first.dataset.normTr === second.dataset.normTr) ||
+      (first.dataset.normWord && first.dataset.normWord === second.dataset.normWord);
+
+    if (type1 !== type2 && samePairOrMeaning) {
       // MATCH SUCCESS!
       first.classList.remove('selected');
       first.classList.add('matched');
@@ -123,7 +133,9 @@ function handleTileClick(tile) {
       if (matchCompletedCount === 12) {
         if (matchInterval) clearInterval(matchInterval);
         setTimeout(() => {
-          alert(`Отлично! Твое время: ${currentMatchTimerValue.toFixed(1)} сек 🏆🎮`);
+          const msg = `Отлично! Твое время: ${currentMatchTimerValue.toFixed(1)} сек 🏆🎮`;
+          if (window.showToast) window.showToast(msg, 'success');
+          else alert(msg);
           stopMatchGame();
         }, 400);
       }
@@ -163,11 +175,18 @@ let learnQuestionsList = [];
 let learnCurrentIndex = 0;
 let learnCorrectAnswersCount = 0;
 let learnIsProcessingAnswer = false;
+let learnNextTimeout = null;
+let _dictGamesBound = false;
 
 function startLearnGame() {
+  if (learnNextTimeout) {
+    clearTimeout(learnNextTimeout);
+    learnNextTimeout = null;
+  }
   const personalDictionary = window.personalDictionary || [];
   if (!personalDictionary || personalDictionary.length < 4) {
-    alert('Соберите больше слов для старта (минимум 4)! 📝');
+    if (window.showToast) window.showToast('Соберите больше слов для старта (минимум 4)! 📝', 'info');
+    else alert('Соберите больше слов для старта (минимум 4)! 📝');
     return;
   }
 
@@ -207,6 +226,8 @@ function loadLearnQuestion() {
   const learnChoicesGrid = document.getElementById('learnChoicesGrid');
   const personalDictionary = window.personalDictionary || [];
 
+  if (!learnQuestionsList || learnQuestionsList.length === 0) return;
+
   if (learnCurrentIndex >= learnQuestionsList.length) {
     // Game Over: Show results screen
     if (learnGameArea) learnGameArea.style.display = 'none';
@@ -214,7 +235,9 @@ function loadLearnQuestion() {
 
     if (learnResultCorrect) learnResultCorrect.textContent = String(learnCorrectAnswersCount);
     if (learnResultPercent) {
-      const pct = Math.round((learnCorrectAnswersCount / learnQuestionsList.length) * 100);
+      const pct = learnQuestionsList.length > 0
+        ? Math.round((learnCorrectAnswersCount / learnQuestionsList.length) * 100)
+        : 0;
       learnResultPercent.textContent = pct + '%';
     }
     return;
@@ -248,13 +271,21 @@ function loadLearnQuestion() {
     learnAccuracy.textContent = String(acc);
   }
 
-  // Generate distractors
-  const otherOptions = personalDictionary.filter(w => w.translation !== targetObj.translation);
-  const shuffledOthers = shuffleFisherYates([...otherOptions]);
-  const distractors = shuffledOthers.slice(0, 3).map(w => w.translation);
+  // Generate distractors (unique translations distinct from target)
+  const targetNormTr = (targetObj.translation || '').trim().toLowerCase();
+  const seenTr = new Set([targetNormTr]);
+  const uniqueOtherOptions = [];
+  for (const w of shuffleFisherYates([...personalDictionary])) {
+    const tr = (w.translation || '').trim();
+    const norm = tr.toLowerCase();
+    if (!tr || seenTr.has(norm)) continue;
+    seenTr.add(norm);
+    uniqueOtherOptions.push(tr);
+    if (uniqueOtherOptions.length >= 3) break;
+  }
 
   // Combine and shuffle correct + distractors
-  const choices = [targetObj.translation, ...distractors];
+  const choices = [targetObj.translation, ...uniqueOtherOptions];
   shuffleFisherYates(choices);
 
   // Render choice buttons inside grid
@@ -323,7 +354,10 @@ function handleLearnChoiceClick(btnEl, chosenText, correctText) {
     learnAccuracy.textContent = String(acc);
   }
 
-  setTimeout(() => {
+  if (learnNextTimeout) clearTimeout(learnNextTimeout);
+  learnNextTimeout = setTimeout(() => {
+    learnNextTimeout = null;
+    if (!learnQuestionsList || learnQuestionsList.length === 0) return;
     learnCurrentIndex++;
     learnIsProcessingAnswer = false;
     loadLearnQuestion();
@@ -331,6 +365,10 @@ function handleLearnChoiceClick(btnEl, chosenText, correctText) {
 }
 
 function stopLearnGame() {
+  if (learnNextTimeout) {
+    clearTimeout(learnNextTimeout);
+    learnNextTimeout = null;
+  }
   const dictStandardView = document.getElementById('dictStandardView');
   const dictLearnView = document.getElementById('dictLearnView');
   if (dictStandardView) dictStandardView.style.display = 'flex';
@@ -361,7 +399,7 @@ async function fetchAIChatResponse(messages) {
       headers: {
         "Authorization": `Bearer ${currentApiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "http://localhost:63079",
+        "HTTP-Referer": (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://localhost',
         "X-Title": "AI Lyric Trainer"
       },
       body: JSON.stringify({
@@ -378,7 +416,7 @@ async function fetchAIChatResponse(messages) {
     return data.choices?.[0]?.message?.content;
   } else {
     // Default Google Gemini API
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${currentApiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
     const requestBody = {
       contents: messages.map(m => ({
         role: m.role === 'assistant' ? 'model' : 'user',
@@ -395,7 +433,8 @@ async function fetchAIChatResponse(messages) {
     const response = await fetch(url, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "x-goog-api-key": currentApiKey
       },
       body: JSON.stringify(requestBody)
     });
@@ -448,7 +487,7 @@ Start the conversation now by introducing the scenario and giving the first gree
     })
     .catch(err => {
       removeRoleplayTypingIndicator();
-      appendRoleplayMessageBubble('Error соединения с ИИ: ' + err.message, 'ai');
+      appendRoleplayMessageBubble('Ошибка соединения с ИИ: ' + err.message, 'ai');
     });
 }
 
@@ -493,7 +532,7 @@ Rule 4: Always keep the conversation interactive, ending with a question or prom
     })
     .catch(err => {
       removeRoleplayTypingIndicator();
-      appendRoleplayMessageBubble('Error соединения с ИИ: ' + err.message, 'ai');
+      appendRoleplayMessageBubble('Ошибка соединения с ИИ: ' + err.message, 'ai');
     });
 }
 
@@ -536,6 +575,7 @@ function removeRoleplayTypingIndicator() {
  * Initializes DOM event listeners for games.
  */
 function initDictGamesUI() {
+  if (_dictGamesBound) return;
   const startMatchBtn = document.getElementById('startMatchGameBtn');
   const exitMatchBtn = document.getElementById('exitMatchGameBtn');
   const startLearnBtn = document.getElementById('startLearnGameBtn');
@@ -546,6 +586,7 @@ function initDictGamesUI() {
   const sendRoleplayMsgBtn = document.getElementById('sendRoleplayMsgBtn');
   const roleplayChatInput = document.getElementById('roleplayChatInput');
   const finishRoleplayBtn = document.getElementById('finishRoleplayBtn');
+  if (exitMatchBtn || exitLearnBtn || roleplayModal || finishRoleplayBtn) _dictGamesBound = true;
 
   if (startMatchBtn) startMatchBtn.addEventListener('click', startMatchGame);
   if (exitMatchBtn) exitMatchBtn.addEventListener('click', stopMatchGame);
@@ -578,7 +619,14 @@ function initDictGamesUI() {
       if (typeof window.recordActivity === 'function') {
         window.recordActivity(15);
       }
-      alert('Практика успешно завершена! Вам начислено +15 очков активности.');
+      if (typeof window.awardXP === 'function') {
+        window.awardXP(15, 'roleplay', finishRoleplayBtn);
+      }
+      if (window.showToast) {
+        window.showToast('Практика успешно завершена! +15 XP 🏆', 'success');
+      } else {
+        alert('Практика успешно завершена! +15 XP');
+      }
     });
   }
 }
@@ -597,3 +645,4 @@ window.startLearnGame = startLearnGame;
 window.stopLearnGame = stopLearnGame;
 window.startRoleplay = startRoleplay;
 window.initDictGamesUI = initDictGamesUI;
+})();
